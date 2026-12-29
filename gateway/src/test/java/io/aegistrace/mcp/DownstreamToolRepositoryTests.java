@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.aegistrace.identity.AuthenticatedActor;
 import io.aegistrace.identity.IdentityAccess;
+import io.aegistrace.policy.PolicyDecision;
+import io.aegistrace.policy.PolicyDefinition.Effect;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.modern.JsonRpc.JSONRPCMessage;
 import io.modelcontextprotocol.modern.McpSchema.CallToolOutcome;
@@ -45,7 +47,8 @@ class DownstreamToolRepositoryTests {
     void listsDownstreamDefinitionsAndForwardsNamedArguments() {
         authenticate("DEVELOPER");
         McpSyncClient client = client(false);
-        DownstreamToolRepository repository = new DownstreamToolRepository(client, new IdentityAccess());
+        DownstreamToolRepository repository = new DownstreamToolRepository(client, new IdentityAccess(),
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null));
 
         ListToolsResult result = client.listTools().list();
         assertThat(repository.list(null, null).tools()).containsExactlyElementsOf(result.tools());
@@ -65,7 +68,8 @@ class DownstreamToolRepositoryTests {
     @Test
     void hidesDownstreamExceptionDetailsFromToolResult() {
         authenticate("DEVELOPER");
-        DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess());
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null));
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -81,12 +85,30 @@ class DownstreamToolRepositoryTests {
     @Test
     void auditorCannotExecuteDownstreamTool() {
         authenticate("AUDITOR");
-        DownstreamToolRepository repository = new DownstreamToolRepository(client(false), new IdentityAccess());
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(false), new IdentityAccess(),
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null));
         McpSyncTool proxied = repository.find(null, "read_status");
 
         assertThatThrownBy(() -> proxied.handler().call(null,
                 CallToolRequest.builder("read_status").arguments(Map.of()).build()))
                 .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void deniedPolicyNeverCallsDownstream() {
+        authenticate("DEVELOPER");
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
+                (actor, tool, args) -> new PolicyDecision(Effect.DENY, 2, "blocked", "Denied by policy", null));
+        McpSyncTool proxied = repository.find(null, "read_status");
+
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) proxied.handler()
+                .call(null, CallToolRequest.builder("read_status").arguments(Map.of()).build());
+        CallToolResult result = (CallToolResult) response.result();
+
+        assertThat(result.isError()).isTrue();
+        assertThat(result.content().toString()).contains("Denied by policy", "policy version 2", "blocked")
+                .doesNotContain("Downstream MCP tool call failed");
     }
 
     private static void authenticate(String role) {

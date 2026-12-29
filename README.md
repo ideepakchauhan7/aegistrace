@@ -7,7 +7,8 @@ AegisTrace is an open-source AI agent security gateway and deterministic executi
 - [x] Stage 1 — Repository foundation, modular application, PostgreSQL and Flyway integration
 - [x] Stage 2 — MCP protocol handling and controlled downstream proxy
 - [x] Stage 3 — Tenant and workspace identity, scoped credentials, and authorization
-- [ ] Stages 4–13 — Policy, redaction, approvals, ledger, replay, evaluation, UI, testing and distribution
+- [x] Stage 4 — Declarative policy engine and immutable policy versions
+- [ ] Stages 5–13 — Redaction, budgets, approvals, ledger, replay, evaluation, UI, testing and distribution
 
 ## Prerequisites
 
@@ -33,6 +34,20 @@ The gateway listens on `http://localhost:8080`; the demo MCP server stays on the
 
 Use the bootstrap bearer token only for `POST /api/v1/tenants`. That request creates a tenant, its default workspace, and an administrator credential returned once. The tenant administrator can create workspaces with `POST /api/v1/workspaces`, issue scoped user or agent credentials with `POST /api/v1/memberships`, list their tenant's workspaces, and revoke credentials with `DELETE /api/v1/credentials/{id}`. `GET /api/v1/me` shows the authenticated tenant, workspace, and role. Administrators and developers may execute MCP tools; security reviewers and auditors have read-only MCP access. Send credentials as `Authorization: Bearer <token>`.
 
+Tool calls are denied until an administrator publishes a policy for the caller's workspace. Submit `{"sourceYaml":"..."}` to `POST /api/v1/policies/workspaces/{workspaceId}/versions` to create and activate a version. A minimal policy for the demo tool is:
+
+```yaml
+schemaVersion: 1
+rules:
+  - id: allow-demo-status
+    priority: 10
+    effect: ALLOW
+    tools: [read_status]
+    roles: [ADMINISTRATOR, DEVELOPER]
+```
+
+Rules may use `effect: DENY` or `REQUIRE_APPROVAL`, `agents: [<agent-principal-uuid>]`, `argumentEquals: {name: value}` for exact top-level scalar arguments, and `maxCallsPerRun` on an allow rule. The highest priority matching rule wins; ties choose deny, then approval, then allow, followed by rule ID. No match denies. Approval and run-budget rules currently deny execution until their workflow and enforcement stages are implemented. Administrators can validate YAML at `POST /api/v1/policies/validate`, simulate a decision at `POST /api/v1/policies/test`, list versions at `GET /api/v1/policies/workspaces/{workspaceId}/versions`, read a version by appending `/{version}`, and activate an existing version at `POST /api/v1/policies/workspaces/{workspaceId}/activate/{version}`.
+
 To run only PostgreSQL and start the application on the host, use `docker compose up -d postgres`, then export the values in `.env` to your shell (`set -a; . ./.env; set +a`) and run `DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT:-5432}/${POSTGRES_DB}" DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" mvn -pl gateway spring-boot:run`.
 
 ## Verify
@@ -41,11 +56,11 @@ To run only PostgreSQL and start the application on the host, use `docker compos
 mvn -pl gateway verify
 ```
 
-The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, and credential revocation.
+The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, and immutable policy history.
 
 ## Security and scope
 
-The checked-in configuration contains no production credentials. `.env` is ignored by Git. Issued credentials contain 256 random bits; only their SHA-256 hashes are stored. The gateway accepts only stateless MCP protocol revision 2026-07-28, and the downstream URL must match `MCP_DOWNSTREAM_ALLOWED_HOSTS`; HTTP clients cannot register or change endpoints. Set `MCP_DOWNSTREAM_BEARER_TOKEN` to authenticate to a protected downstream. Use TLS in front of the gateway outside local development. Policy evaluation and replay are later roadmap stages.
+The checked-in configuration contains no production credentials. `.env` is ignored by Git. Issued credentials contain 256 random bits; only their SHA-256 hashes are stored. The gateway accepts only stateless MCP protocol revision 2026-07-28, and the downstream URL must match `MCP_DOWNSTREAM_ALLOWED_HOSTS`; HTTP clients cannot register or change endpoints. Set `MCP_DOWNSTREAM_BEARER_TOKEN` to authenticate to a protected downstream. Use TLS in front of the gateway outside local development. Replay is a later roadmap stage.
 
 ## License
 

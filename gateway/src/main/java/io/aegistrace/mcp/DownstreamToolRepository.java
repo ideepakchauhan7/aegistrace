@@ -1,6 +1,7 @@
 package io.aegistrace.mcp;
 
 import io.aegistrace.identity.IdentityAccess;
+import io.aegistrace.policy.PolicyEvaluator;
 import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
 import io.modelcontextprotocol.modern.McpSchema.TextContent;
 import io.modelcontextprotocol.modern.McpSchema.Tool;
@@ -16,10 +17,12 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
 
     private final McpSyncClient downstream;
     private final IdentityAccess access;
+    private final PolicyEvaluator policies;
 
-    public DownstreamToolRepository(McpSyncClient downstream, IdentityAccess access) {
+    public DownstreamToolRepository(McpSyncClient downstream, IdentityAccess access, PolicyEvaluator policies) {
         this.downstream = downstream;
         this.access = access;
+        this.policies = policies;
     }
 
     @Override
@@ -42,6 +45,15 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
         }
         return McpSyncTool.of(tool, (requestContext, request) -> {
             access.requireToolExecution();
+            var decision = policies.evaluate(access.current(), tool.name(), request.arguments());
+            if (!decision.permitsExecution()) {
+                String explanation = decision.reason() + " (policy version " + decision.version()
+                        + (decision.ruleId() == null ? "" : ", rule " + decision.ruleId()) + ")";
+                return McpSyncResponse.result(CallToolResult.builder()
+                        .addContent(TextContent.builder(explanation).build())
+                        .isError(true)
+                        .build());
+            }
             try {
                 CallToolResult response = downstream.tool(tool.name())
                         .arguments(request.arguments())
