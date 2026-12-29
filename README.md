@@ -8,7 +8,8 @@ AegisTrace is an open-source AI agent security gateway and deterministic executi
 - [x] Stage 2 — MCP protocol handling and controlled downstream proxy
 - [x] Stage 3 — Tenant and workspace identity, scoped credentials, and authorization
 - [x] Stage 4 — Declarative policy engine and immutable policy versions
-- [ ] Stages 5–13 — Redaction, budgets, approvals, ledger, replay, evaluation, UI, testing and distribution
+- [x] Stage 5 — Sensitive argument blocking and response redaction
+- [ ] Stages 6–13 — Budgets, approvals, ledger, replay, evaluation, UI, testing and distribution
 
 ## Prerequisites
 
@@ -48,6 +49,8 @@ rules:
 
 Rules may use `effect: DENY` or `REQUIRE_APPROVAL`, `agents: [<agent-principal-uuid>]`, `argumentEquals: {name: value}` for exact top-level scalar arguments, and `maxCallsPerRun` on an allow rule. The highest priority matching rule wins; ties choose deny, then approval, then allow, followed by rule ID. No match denies. Approval and run-budget rules currently deny execution until their workflow and enforcement stages are implemented. Administrators can validate YAML at `POST /api/v1/policies/validate`, simulate a decision at `POST /api/v1/policies/test`, list versions at `GET /api/v1/policies/workspaces/{workspaceId}/versions`, read a version by appending `/{version}`, and activate an existing version at `POST /api/v1/policies/workspaces/{workspaceId}/activate/{version}`.
 
+After a policy allows a tool call, the gateway blocks arguments containing email addresses, credential fields or assignments, bearer/basic tokens, supported API-key formats, or configured identifier literals. It never rewrites arguments before execution. Text and structured downstream results are redacted; binary or other uninspectable result content is blocked. Configure comma-separated identifier literals of 4–128 characters with `AEGISTRACE_SENSITIVE_IDENTIFIERS` in the local `.env`. Email and identifier redaction tokens are stable within a tenant while the bootstrap secret remains unchanged. Response metadata is omitted because it cannot be safely inspected in this stage.
+
 To run only PostgreSQL and start the application on the host, use `docker compose up -d postgres`, then export the values in `.env` to your shell (`set -a; . ./.env; set +a`) and run `DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT:-5432}/${POSTGRES_DB}" DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" mvn -pl gateway spring-boot:run`.
 
 ## Verify
@@ -56,7 +59,7 @@ To run only PostgreSQL and start the application on the host, use `docker compos
 mvn -pl gateway verify
 ```
 
-The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, and immutable policy history.
+The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, and sensitive data protection.
 
 ## Security and scope
 

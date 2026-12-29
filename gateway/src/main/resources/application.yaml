@@ -16,6 +16,8 @@ server:
 
 aegistrace:
   bootstrap-token: ${AEGISTRACE_BOOTSTRAP_TOKEN:}
+  sensitive-data:
+    identifiers: ${AEGISTRACE_SENSITIVE_IDENTIFIERS:}
   mcp:
     downstream:
       url: ${MCP_DOWNSTREAM_URL:http://localhost:8081/mcp}

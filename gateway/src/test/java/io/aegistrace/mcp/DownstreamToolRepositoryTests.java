@@ -7,6 +7,7 @@ import io.aegistrace.identity.AuthenticatedActor;
 import io.aegistrace.identity.IdentityAccess;
 import io.aegistrace.policy.PolicyDecision;
 import io.aegistrace.policy.PolicyDefinition.Effect;
+import io.aegistrace.sensitive.SensitiveDataProtection;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.modern.JsonRpc.JSONRPCMessage;
 import io.modelcontextprotocol.modern.McpSchema.CallToolOutcome;
@@ -48,7 +49,7 @@ class DownstreamToolRepositoryTests {
         authenticate("DEVELOPER");
         McpSyncClient client = client(false);
         DownstreamToolRepository repository = new DownstreamToolRepository(client, new IdentityAccess(),
-                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null));
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection());
 
         ListToolsResult result = client.listTools().list();
         assertThat(repository.list(null, null).tools()).containsExactlyElementsOf(result.tools());
@@ -69,7 +70,7 @@ class DownstreamToolRepositoryTests {
     void hidesDownstreamExceptionDetailsFromToolResult() {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
-                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null));
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -86,7 +87,7 @@ class DownstreamToolRepositoryTests {
     void auditorCannotExecuteDownstreamTool() {
         authenticate("AUDITOR");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(false), new IdentityAccess(),
-                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null));
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         assertThatThrownBy(() -> proxied.handler().call(null,
@@ -98,7 +99,8 @@ class DownstreamToolRepositoryTests {
     void deniedPolicyNeverCallsDownstream() {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
-                (actor, tool, args) -> new PolicyDecision(Effect.DENY, 2, "blocked", "Denied by policy", null));
+                (actor, tool, args) -> new PolicyDecision(Effect.DENY, 2, "blocked", "Denied by policy", null),
+                protection());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -111,6 +113,49 @@ class DownstreamToolRepositoryTests {
                 .doesNotContain("Downstream MCP tool call failed");
     }
 
+    @Test
+    void blocksSensitiveArgumentsBeforeDownstreamCall() {
+        authenticate("DEVELOPER");
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection());
+
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
+                .find(null, "read_status").handler().call(null, CallToolRequest.builder("read_status")
+                        .arguments(Map.of("payload", Map.of("password", "plain-value"))).build());
+
+        CallToolResult result = (CallToolResult) response.result();
+        assertThat(result.isError()).isTrue();
+        assertThat(result.content().toString()).contains("Tool arguments contain sensitive")
+                .doesNotContain("plain-value", "Downstream MCP tool call failed");
+    }
+
+    @Test
+    void redactsDownstreamTextAndStructuredContent() {
+        authenticate("DEVELOPER");
+        CallToolResult downstream = CallToolResult.builder()
+                .addContent(TextContent.builder("Contact alice@example.com").build())
+                .structuredContent(Map.of("apiKey", "plain-value", "status", "ready"))
+                .build();
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(false, downstream),
+                new IdentityAccess(), (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null),
+                protection());
+
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
+                .find(null, "read_status").handler().call(null,
+                        CallToolRequest.builder("read_status").arguments(Map.of()).build());
+
+        CallToolResult result = (CallToolResult) response.result();
+        assertThat(result.isError()).isNotEqualTo(true);
+        assertThat(result.content().toString()).contains("[REDACTED:EMAIL:").doesNotContain("alice@example.com");
+        assertThat(result.structuredContent()).isEqualTo(Map.of("apiKey", "[REDACTED:CREDENTIAL]", "status", "ready"));
+    }
+
+    private static SensitiveDataProtection protection() {
+        return new SensitiveDataProtection("test-bootstrap-token-at-least-32-characters", "");
+    }
+
     private static void authenticate(String role) {
         AuthenticatedActor actor = new AuthenticatedActor(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), role, "AGENT", false);
@@ -119,14 +164,17 @@ class DownstreamToolRepositoryTests {
     }
 
     private static McpSyncClient client(boolean failCalls) {
+        return client(failCalls, CallToolResult.builder()
+                .addContent(TextContent.builder("ready").build())
+                .structuredContent(Map.of("status", "ready"))
+                .build());
+    }
+
+    private static McpSyncClient client(boolean failCalls, CallToolResult outcome) {
         Tool status = Tool.builder("read_status", Map.of("type", "object", "properties", Map.of()))
                 .description("Read status")
                 .build();
-        McpSyncTool readStatus = McpSyncTool.of(status, (context, request) -> McpSyncResponse.result(
-                CallToolResult.builder()
-                        .addContent(TextContent.builder("ready").build())
-                        .structuredContent(Map.of("status", "ready"))
-                        .build()));
+        McpSyncTool readStatus = McpSyncTool.of(status, (context, request) -> McpSyncResponse.result(outcome));
         McpSyncToolRepository repository = new McpSyncToolRepository() {
             @Override
             public ToolsPage list(io.modelcontextprotocol.modern.server.McpRequestContext context, String cursor) {

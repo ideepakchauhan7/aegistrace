@@ -2,6 +2,7 @@ package io.aegistrace.mcp;
 
 import io.aegistrace.identity.IdentityAccess;
 import io.aegistrace.policy.PolicyEvaluator;
+import io.aegistrace.sensitive.SensitiveDataProtection;
 import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
 import io.modelcontextprotocol.modern.McpSchema.TextContent;
 import io.modelcontextprotocol.modern.McpSchema.Tool;
@@ -18,11 +19,14 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
     private final McpSyncClient downstream;
     private final IdentityAccess access;
     private final PolicyEvaluator policies;
+    private final SensitiveDataProtection sensitiveData;
 
-    public DownstreamToolRepository(McpSyncClient downstream, IdentityAccess access, PolicyEvaluator policies) {
+    public DownstreamToolRepository(McpSyncClient downstream, IdentityAccess access, PolicyEvaluator policies,
+                                    SensitiveDataProtection sensitiveData) {
         this.downstream = downstream;
         this.access = access;
         this.policies = policies;
+        this.sensitiveData = sensitiveData;
     }
 
     @Override
@@ -54,11 +58,16 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
                         .isError(true)
                         .build());
             }
+            if (sensitiveData.blocksArguments(request.arguments())) {
+                return McpSyncResponse.result(CallToolResult.builder()
+                        .addContent(TextContent.builder("Tool arguments contain sensitive or uninspectable data").build())
+                        .isError(true).build());
+            }
             try {
                 CallToolResult response = downstream.tool(tool.name())
                         .arguments(request.arguments())
                         .call();
-                return McpSyncResponse.result(response);
+                return McpSyncResponse.result(sensitiveData.protectResult(response, access.current().tenantId()));
             } catch (RuntimeException ignored) {
                 return McpSyncResponse.result(CallToolResult.builder()
                         .addContent(TextContent.builder("Downstream MCP tool call failed").build())
