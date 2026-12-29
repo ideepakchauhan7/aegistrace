@@ -1,5 +1,6 @@
 package io.aegistrace.mcp;
 
+import io.aegistrace.identity.IdentityAccess;
 import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
 import io.modelcontextprotocol.modern.McpSchema.TextContent;
 import io.modelcontextprotocol.modern.McpSchema.Tool;
@@ -14,9 +15,11 @@ import io.modelcontextprotocol.modern.server.feature.ToolsPage;
 public class DownstreamToolRepository implements McpSyncToolRepository {
 
     private final McpSyncClient downstream;
+    private final IdentityAccess access;
 
-    public DownstreamToolRepository(McpSyncClient downstream) {
+    public DownstreamToolRepository(McpSyncClient downstream, IdentityAccess access) {
         this.downstream = downstream;
+        this.access = access;
     }
 
     @Override
@@ -38,6 +41,7 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
             return null;
         }
         return McpSyncTool.of(tool, (requestContext, request) -> {
+            access.requireToolExecution();
             try {
                 CallToolResult response = downstream.tool(tool.name())
                         .arguments(request.arguments())

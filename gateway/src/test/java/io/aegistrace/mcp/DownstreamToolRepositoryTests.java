@@ -1,7 +1,10 @@
 package io.aegistrace.mcp;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.aegistrace.identity.AuthenticatedActor;
+import io.aegistrace.identity.IdentityAccess;
 import io.modelcontextprotocol.common.McpTransportContext;
 import io.modelcontextprotocol.modern.JsonRpc.JSONRPCMessage;
 import io.modelcontextprotocol.modern.McpSchema.CallToolOutcome;
@@ -24,14 +27,25 @@ import io.modelcontextprotocol.modern.server.feature.ToolsPage;
 import reactor.core.publisher.Flux;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 class DownstreamToolRepositoryTests {
 
+    @AfterEach
+    void clearAuthentication() {
+        SecurityContextHolder.clearContext();
+    }
+
     @Test
     void listsDownstreamDefinitionsAndForwardsNamedArguments() {
+        authenticate("DEVELOPER");
         McpSyncClient client = client(false);
-        DownstreamToolRepository repository = new DownstreamToolRepository(client);
+        DownstreamToolRepository repository = new DownstreamToolRepository(client, new IdentityAccess());
 
         ListToolsResult result = client.listTools().list();
         assertThat(repository.list(null, null).tools()).containsExactlyElementsOf(result.tools());
@@ -50,7 +64,8 @@ class DownstreamToolRepositoryTests {
 
     @Test
     void hidesDownstreamExceptionDetailsFromToolResult() {
-        DownstreamToolRepository repository = new DownstreamToolRepository(client(true));
+        authenticate("DEVELOPER");
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -61,6 +76,24 @@ class DownstreamToolRepositoryTests {
         assertThat(result.isError()).isTrue();
         assertThat(result.content().toString()).contains("Downstream MCP tool call failed")
                 .doesNotContain("internal host and request details");
+    }
+
+    @Test
+    void auditorCannotExecuteDownstreamTool() {
+        authenticate("AUDITOR");
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(false), new IdentityAccess());
+        McpSyncTool proxied = repository.find(null, "read_status");
+
+        assertThatThrownBy(() -> proxied.handler().call(null,
+                CallToolRequest.builder("read_status").arguments(Map.of()).build()))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    private static void authenticate(String role) {
+        AuthenticatedActor actor = new AuthenticatedActor(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(),
+                UUID.randomUUID(), role, "AGENT", false);
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(actor, null, List.of()));
     }
 
     private static McpSyncClient client(boolean failCalls) {

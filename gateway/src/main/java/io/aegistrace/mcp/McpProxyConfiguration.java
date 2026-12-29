@@ -1,5 +1,6 @@
 package io.aegistrace.mcp;
 
+import io.aegistrace.identity.IdentityAccess;
 import io.modelcontextprotocol.modern.McpSchema.Implementation;
 import io.modelcontextprotocol.modern.client.McpClient;
 import io.modelcontextprotocol.modern.client.McpSyncClient;
@@ -40,8 +41,8 @@ public class McpProxyConfiguration {
     }
 
     @Bean
-    DownstreamToolRepository downstreamToolRepository(McpSyncClient client) {
-        return new DownstreamToolRepository(client);
+    DownstreamToolRepository downstreamToolRepository(McpSyncClient client, IdentityAccess access) {
+        return new DownstreamToolRepository(client, access);
     }
 
     @Bean

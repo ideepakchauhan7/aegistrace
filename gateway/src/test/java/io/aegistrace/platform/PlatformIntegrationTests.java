@@ -32,6 +32,7 @@ class PlatformIntegrationTests {
         properties.add("spring.datasource.url", POSTGRES::getJdbcUrl);
         properties.add("spring.datasource.username", POSTGRES::getUsername);
         properties.add("spring.datasource.password", POSTGRES::getPassword);
+        properties.add("aegistrace.bootstrap-token", () -> "test-bootstrap-token-at-least-32-characters");
     }
 
     @Autowired
@@ -59,7 +60,7 @@ class PlatformIntegrationTests {
             assertThat(connection.getCatalog()).isEqualTo(POSTGRES.getDatabaseName());
         }
         assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE", Integer.class)).isEqualTo(1);
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE", Integer.class)).isEqualTo(2);
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = 'aegistrace'", Integer.class))
                 .isEqualTo(1);
