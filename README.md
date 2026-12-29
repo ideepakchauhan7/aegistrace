@@ -1,0 +1,49 @@
+# AegisTrace
+
+AegisTrace is an open-source AI agent security gateway and deterministic execution replay project. The repository is being built in verified stages; the current increment includes a stateless MCP gateway and a controlled demo MCP server.
+
+## Stage tracker
+
+- [x] Stage 1 — Repository foundation, modular application, PostgreSQL and Flyway integration
+- [x] Stage 2 — MCP protocol handling and controlled downstream proxy
+- [ ] Stages 3–13 — Identity, policy, redaction, approvals, ledger, replay, evaluation, UI, testing and distribution
+
+## Prerequisites
+
+- Java 21
+- Maven 3.9+
+- Docker Engine with Compose
+
+## Run locally
+
+Create a local environment file and choose a development-only database password:
+
+```sh
+cp .env.example .env
+```
+
+Edit `POSTGRES_PASSWORD` in `.env`, then start PostgreSQL and the gateway:
+
+```sh
+docker compose up --build
+```
+
+The gateway listens on `http://localhost:8080`; the demo MCP server stays on the Compose network and is not published to the host. Check `http://localhost:8080/actuator/health` for dependency health, `http://localhost:8080/api/v1/status` for service metadata, and use `http://localhost:8080/mcp` as the MCP endpoint. The demo server exposes one read-only `read_status` tool through the gateway. PostgreSQL data persists in the `aegistrace-postgres` named volume.
+
+To run only PostgreSQL and start the application on the host, use `docker compose up -d postgres`, then export the values in `.env` to your shell (`set -a; . ./.env; set +a`) and run `DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT:-5432}/${POSTGRES_DB}" DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" mvn -pl gateway spring-boot:run`.
+
+## Verify
+
+```sh
+mvn -pl gateway verify
+```
+
+The tests verify Spring Modulith module boundaries, the status API, Flyway migration execution, a real PostgreSQL connection using Testcontainers, downstream tool listing and execution, safe downstream error handling, and endpoint allowlist validation.
+
+## Security and scope
+
+The checked-in configuration contains no production credentials. `.env` is ignored by Git. The gateway accepts only stateless MCP protocol revision 2026-07-28, and the downstream URL must match `MCP_DOWNSTREAM_ALLOWED_HOSTS`; HTTP clients cannot register or change endpoints. Set `MCP_DOWNSTREAM_BEARER_TOKEN` to authenticate to a protected downstream. The proxy does not yet apply caller identity, tenant authorization, policies, or replay; those are later roadmap stages.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

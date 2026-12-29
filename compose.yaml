@@ -1,0 +1,48 @@
+services:
+  demo-mcp-server:
+    build:
+      context: .
+      dockerfile: demo-mcp-server/Dockerfile
+    expose:
+      - "8081"
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17.7-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-aegistrace}
+      POSTGRES_USER: ${POSTGRES_USER:-aegistrace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - aegistrace-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: .
+      dockerfile: gateway/Dockerfile
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-aegistrace}
+      DATABASE_USERNAME: ${POSTGRES_USER:-aegistrace}
+      DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      MCP_DOWNSTREAM_URL: http://demo-mcp-server:8081/mcp
+      MCP_DOWNSTREAM_ALLOWED_HOSTS: demo-mcp-server
+      MCP_DOWNSTREAM_BEARER_TOKEN: ${MCP_DOWNSTREAM_BEARER_TOKEN:-}
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      demo-mcp-server:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  aegistrace-postgres:

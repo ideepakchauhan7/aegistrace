@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: aegistrace-demo-mcp-server
+server:
+  port: 8081
+  shutdown: graceful

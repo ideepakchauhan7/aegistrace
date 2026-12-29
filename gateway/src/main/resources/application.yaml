@@ -1,0 +1,43 @@
+spring:
+  application:
+    name: aegistrace-gateway
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/aegistrace}
+    username: ${DATABASE_USERNAME:aegistrace}
+    password: ${DATABASE_PASSWORD}
+  flyway:
+    enabled: true
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  shutdown: graceful
+
+aegistrace:
+  mcp:
+    downstream:
+      url: ${MCP_DOWNSTREAM_URL:http://localhost:8081/mcp}
+      allowed-hosts: ${MCP_DOWNSTREAM_ALLOWED_HOSTS:localhost,demo-mcp-server}
+      bearer-token: ${MCP_DOWNSTREAM_BEARER_TOKEN:}
+      connect-timeout: ${MCP_DOWNSTREAM_CONNECT_TIMEOUT:3s}
+      request-timeout: ${MCP_DOWNSTREAM_REQUEST_TIMEOUT:10s}
+      max-request-bytes: ${MCP_MAX_REQUEST_BYTES:1048576}
+    server:
+      allowed-hosts: ${MCP_SERVER_ALLOWED_HOSTS:localhost:*,127.0.0.1:*}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  health:
+    readinessstate:
+      enabled: true
+    livenessstate:
+      enabled: true

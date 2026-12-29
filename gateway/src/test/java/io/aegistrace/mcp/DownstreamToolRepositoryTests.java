@@ -1,0 +1,107 @@
+package io.aegistrace.mcp;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.modelcontextprotocol.common.McpTransportContext;
+import io.modelcontextprotocol.modern.JsonRpc.JSONRPCMessage;
+import io.modelcontextprotocol.modern.McpSchema.CallToolOutcome;
+import io.modelcontextprotocol.modern.McpSchema.CallToolRequest;
+import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
+import io.modelcontextprotocol.modern.McpSchema.Implementation;
+import io.modelcontextprotocol.modern.McpSchema.ListToolsResult;
+import io.modelcontextprotocol.modern.McpSchema.TextContent;
+import io.modelcontextprotocol.modern.McpSchema.Tool;
+import io.modelcontextprotocol.modern.client.McpClient;
+import io.modelcontextprotocol.modern.client.McpSyncClient;
+import io.modelcontextprotocol.modern.client.transport.McpClientTransport;
+import io.modelcontextprotocol.modern.client.transport.McpTransportRequest;
+import io.modelcontextprotocol.modern.server.McpServer;
+import io.modelcontextprotocol.modern.server.McpSyncResponse;
+import io.modelcontextprotocol.modern.server.feature.McpSyncTool;
+import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
+import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
+import io.modelcontextprotocol.modern.server.feature.ToolsPage;
+import reactor.core.publisher.Flux;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+
+class DownstreamToolRepositoryTests {
+
+    @Test
+    void listsDownstreamDefinitionsAndForwardsNamedArguments() {
+        McpSyncClient client = client(false);
+        DownstreamToolRepository repository = new DownstreamToolRepository(client);
+
+        ListToolsResult result = client.listTools().list();
+        assertThat(repository.list(null, null).tools()).containsExactlyElementsOf(result.tools());
+        McpSyncTool proxied = repository.find(null, "read_status");
+        assertThat(proxied).isNotNull();
+
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) proxied.handler()
+                .call(null, CallToolRequest.builder("read_status").arguments(Map.of("verbose", true)).build());
+
+        assertThat((CallToolResult) response.result()).satisfies(toolResult -> {
+            assertThat(toolResult.isError()).isNotEqualTo(true);
+            assertThat(toolResult.structuredContent()).isEqualTo(Map.of("status", "ready"));
+        });
+    }
+
+    @Test
+    void hidesDownstreamExceptionDetailsFromToolResult() {
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(true));
+        McpSyncTool proxied = repository.find(null, "read_status");
+
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) proxied.handler()
+                .call(null, CallToolRequest.builder("read_status").arguments(Map.of()).build());
+        CallToolResult result = (CallToolResult) response.result();
+
+        assertThat(result.isError()).isTrue();
+        assertThat(result.content().toString()).contains("Downstream MCP tool call failed")
+                .doesNotContain("internal host and request details");
+    }
+
+    private static McpSyncClient client(boolean failCalls) {
+        Tool status = Tool.builder("read_status", Map.of("type", "object", "properties", Map.of()))
+                .description("Read status")
+                .build();
+        McpSyncTool readStatus = McpSyncTool.of(status, (context, request) -> McpSyncResponse.result(
+                CallToolResult.builder()
+                        .addContent(TextContent.builder("ready").build())
+                        .structuredContent(Map.of("status", "ready"))
+                        .build()));
+        McpSyncToolRepository repository = new McpSyncToolRepository() {
+            @Override
+            public ToolsPage list(io.modelcontextprotocol.modern.server.McpRequestContext context, String cursor) {
+                return ToolsPage.of(List.of(readStatus.definition()));
+            }
+
+            @Override
+            public McpSyncTool find(io.modelcontextprotocol.modern.server.McpRequestContext context, String name) {
+                return "read_status".equals(name) ? readStatus : null;
+            }
+        };
+        McpServer server = McpServer.builder()
+                .serverInfo(Implementation.builder("test-downstream", "1.0").build())
+                .feature(ToolsFeature.ofSync(repository))
+                .build();
+        McpClientTransport transport = new McpClientTransport() {
+            @Override
+            public Flux<JSONRPCMessage> exchange(McpTransportRequest request) {
+                if (failCalls && "tools/call".equals(request.method())) {
+                    return Flux.error(new IllegalStateException("internal host and request details"));
+                }
+                return server.handleBlocking(McpTransportContext.EMPTY, request.message())
+                        .map(response -> (JSONRPCMessage) (response instanceof io.modelcontextprotocol.modern.server.McpTransportResponse.Result result
+                                ? result.response()
+                                : ((io.modelcontextprotocol.modern.server.McpTransportResponse.Error) response).response()))
+                        .flux();
+            }
+        };
+        return McpClient.sync(transport)
+                .clientInfo(Implementation.builder("test-client", "1.0").build())
+                .build();
+    }
+}
