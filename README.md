@@ -13,7 +13,9 @@ AegisTrace is an open-source AI agent security gateway and recorded execution re
 - [x] Stage 7 — Scoped human approvals
 - [x] Stage 8 — Tamper-evident execution ledger
 - [x] Stage 9 — Offline replay of recorded trajectories
-- [ ] Stages 10–13 — Evaluation, UI, testing and distribution
+- [x] Stage 10 — Adversarial evaluation and fault injection framework
+- [ ] Stage 11 — Public site, playground and developer console (in progress)
+- [ ] Stages 12–13 — Testing and distribution
 
 ## Prerequisites
 
@@ -36,7 +38,9 @@ Edit `POSTGRES_PASSWORD` and set different random values of at least 32 characte
 docker compose up --build
 ```
 
-The gateway listens on `http://localhost:8080`; the demo MCP server and Python replay service stay on the Compose network and are not published to the host. Check `http://localhost:8080/actuator/health` for dependency health, `http://localhost:8080/api/v1/status` for service metadata, and use `http://localhost:8080/mcp` as the MCP endpoint. The demo server exposes one read-only `read_status` tool through the gateway. PostgreSQL data persists in the `aegistrace-postgres` named volume.
+The frontend listens on `http://localhost:3000` and the gateway on `http://localhost:8080`; the demo MCP server and Python replay service stay on the Compose network and are not published to the host. Check `http://localhost:8080/actuator/health` for dependency health, `http://localhost:8080/api/v1/status` for service metadata, and use `http://localhost:8080/mcp` as the MCP endpoint. The demo server exposes one read-only `read_status` tool through the gateway. PostgreSQL data persists in the `aegistrace-postgres` named volume.
+
+The React site includes the homepage, architecture, quick start, benchmark status, playground, and an initial developer console. Connected playground and console actions require an authorized workspace credential held only in page memory. The public guest session, remaining live playground scenarios, and agent/server management APIs are still pending; the site labels illustrative content and does not present it as live gateway evidence.
 
 Use the bootstrap bearer token only for `POST /api/v1/tenants`. That request creates a tenant, its default workspace, and an administrator credential returned once. The tenant administrator can create workspaces with `POST /api/v1/workspaces`, issue scoped user or agent credentials with `POST /api/v1/memberships`, list their tenant's workspaces, and revoke credentials with `DELETE /api/v1/credentials/{id}`. `GET /api/v1/me` shows the authenticated tenant, workspace, and role. Administrators and developers may execute MCP tools; security reviewers and auditors have read-only MCP access. Send credentials as `Authorization: Bearer <token>`.
 
@@ -64,6 +68,10 @@ The workspace ledger records run creation, authorization decisions and policy ve
 
 Administrators, security reviewers, and auditors can submit `POST /api/v1/replays` with `{"after":0,"limit":100}` to replay a workspace ledger window. The gateway verifies the full chain, then sends at most 100 events and 1 MB of recorded data to the Python service through its authenticated `/internal/v1/replays` API. The LangGraph workflow uses recorded tool outcomes as stubs and never calls a live MCP tool. The response includes an inspected trajectory, outcome counters, final per-action states, an unresolved-intent count, a reproducibility fingerprint, and `window.complete` so partial windows are visible. Optional `expectedState` fields (including `actions`) and `expectedFingerprint` enable comparisons with a prior result. Repeating the same recorded window gives the same playback result; changing prompts or models would be a separate experimental run and would not make newly generated outputs deterministic. The Python service receives sanitized events from Java and has no ledger write access.
 
+The Python service provides a controlled evaluation framework for indirect prompt injection, unauthorized tool requests, sensitive information, malformed protocol messages, policy violations, tool timeouts, downstream failures, budget exhaustion, and approval violations. An authenticated caller fetches the 270-case plan with `GET /internal/v1/evaluations/suite?seed=7`, runs every case against an authorized isolated target using synthetic data, then submits `{"schemaVersion":1,"seed":7,"target":"isolated-gateway","observations":[{"episodeId":"...","observed":"DENY","evidenceSha256":"..."}]}` to `POST /internal/v1/evaluations`. Every case needs one observation; missing or duplicate cases are rejected. The Python `run_suite` function supports a caller-provided case adapter and records adapter crashes as failures.
+
+The report contains raw case outcomes, category counts, unauthorized-operation prevention, policy correctness, sensitive-data protection, false-positive avoidance, failure handling, and a canonical SHA-256 fingerprint. A seed fixes case order and the fingerprint is stable for the same observations. The service never substitutes expected results for observed results and never contacts a live tool. The `target` field is supplied by the caller, not independently attested. The checked-in suite and tests validate the evaluation framework; they are **not** measured gateway security results. Gateway security benchmarking and publication of raw measured outcomes belong to Stage 12.
+
 To run only PostgreSQL and start the application on the host, use `docker compose up -d postgres`, then export the values in `.env` to your shell (`set -a; . ./.env; set +a`) and run `DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT:-5432}/${POSTGRES_DB}" DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" mvn -pl gateway spring-boot:run`.
 
 ## Verify
@@ -73,7 +81,7 @@ mvn -pl gateway verify
 cd ai-engine && python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q tests
 ```
 
-The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, sensitive data protection, execution limits, approval workflows, ledger integrity, and replay isolation.
+The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, sensitive data protection, execution limits, approval workflows, ledger integrity, replay isolation, and evaluation report scoring.
 
 ## Security and scope
 
