@@ -13,7 +13,6 @@ import io.modelcontextprotocol.modern.server.feature.ToolsPage;
 import io.modelcontextprotocol.modern.server.transport.HttpServletMcpTransport;
 import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
 import jakarta.servlet.Servlet;
-import java.util.List;
 import java.util.Map;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -29,29 +28,42 @@ public class DemoMcpServerApplication {
 
     @Bean
     McpServer demoServer() {
-        Tool status = Tool.builder("read_status", Map.of("type", "object", "properties", Map.of()))
-                .description("Read the fixed status of the AegisTrace demo MCP server")
-                .build();
-        McpSyncTool readStatus = McpSyncTool.of(status, (context, request) -> McpSyncResponse.result(
-                CallToolResult.builder()
-                        .addContent(TextContent.builder("AegisTrace demo MCP server is ready").build())
-                        .structuredContent(Map.of("status", "ready", "service", "aegistrace-demo-mcp-server"))
-                        .build()));
-        McpSyncToolRepository tools = new McpSyncToolRepository() {
+        McpSyncTool readStatus = fixed("read_status", "Read the fixed demo status",
+                "AegisTrace demo MCP server is ready");
+        McpSyncTool readSecret = fixed("read_secret", "Read synthetic data for redaction",
+                "Synthetic contact: demo@example.test");
+        McpSyncTool blocked = fixed("blocked_status", "Policy-denied demo operation",
+                "This result should never pass the gateway policy");
+        McpSyncTool approval = fixed("approval_status", "Approval-gated demo operation",
+                "Approved demo status");
+        Map<String, McpSyncTool> tools = Map.of(
+                "read_status", readStatus, "read_secret", readSecret,
+                "blocked_status", blocked, "approval_status", approval);
+        McpSyncToolRepository repository = new McpSyncToolRepository() {
             @Override
             public ToolsPage list(io.modelcontextprotocol.modern.server.McpRequestContext context, String cursor) {
-                return ToolsPage.of(List.of(readStatus.definition()));
+                return ToolsPage.of(tools.values().stream().map(McpSyncTool::definition).toList());
             }
 
             @Override
             public McpSyncTool find(io.modelcontextprotocol.modern.server.McpRequestContext context, String name) {
-                return "read_status".equals(name) ? readStatus : null;
+                return tools.get(name);
             }
         };
         return McpServer.builder()
                 .serverInfo(Implementation.builder("aegistrace-demo-mcp-server", "0.1.0").build())
-                .feature(ToolsFeature.ofSync(tools))
+                .feature(ToolsFeature.ofSync(repository))
                 .build();
+    }
+
+    private McpSyncTool fixed(String name, String description, String response) {
+        Tool tool = Tool.builder(name, Map.of("type", "object", "properties", Map.of()))
+                .description(description)
+                .build();
+        return McpSyncTool.of(tool, (context, request) -> McpSyncResponse.result(
+                CallToolResult.builder()
+                        .addContent(TextContent.builder(response).build())
+                        .build()));
     }
 
     @Bean

@@ -14,8 +14,9 @@ AegisTrace is an open-source AI agent security gateway and recorded execution re
 - [x] Stage 8 — Tamper-evident execution ledger
 - [x] Stage 9 — Offline replay of recorded trajectories
 - [x] Stage 10 — Adversarial evaluation and fault injection framework
-- [ ] Stage 11 — Public site, playground and developer console (in progress)
-- [ ] Stages 12–13 — Testing and distribution
+- [x] Stage 11 — Public site, guest playground and developer console
+- [ ] Stage 12 — Security, integration, end-to-end and performance testing (in progress)
+- [ ] Stage 13 — Distribution
 
 ## Prerequisites
 
@@ -40,7 +41,7 @@ docker compose up --build
 
 The frontend listens on `http://localhost:3000` and the gateway on `http://localhost:8080`; the demo MCP server and Python replay service stay on the Compose network and are not published to the host. Check `http://localhost:8080/actuator/health` for dependency health, `http://localhost:8080/api/v1/status` for service metadata, and use `http://localhost:8080/mcp` as the MCP endpoint. The demo server exposes one read-only `read_status` tool through the gateway. PostgreSQL data persists in the `aegistrace-postgres` named volume.
 
-The React site includes the homepage, architecture, quick start, benchmark status, playground, and an initial developer console. Connected playground and console actions require an authorized workspace credential held only in page memory. The public guest session, remaining live playground scenarios, and agent/server management APIs are still pending; the site labels illustrative content and does not present it as live gateway evidence.
+The React site includes the homepage, architecture, quick start, benchmark status, playground, and developer console. The public playground creates a 15-minute isolated guest workspace without an account or personal key. Its controlled MCP server exposes four fixed, side-effect-free tools for an allowed read, a policy denial, synthetic email redaction, and a scoped approval. The same guest workspace supports trace inspection and offline replay. A separate reviewer principal approves the demo request; guest credentials are held only in page memory, expire after 15 minutes, and share an 80-request quota. Session creation is limited to three per client IP per hour and 100 active sessions. The gateway is bound to localhost in Compose; the public frontend proxies only the intended API and MCP paths. The developer console manages workspaces, scoped agent/user credentials, policies, approvals, traces, replay, submitted evaluation observations, and workspace downstream URLs. Only hosts explicitly listed in `MCP_DOWNSTREAM_ALLOWED_HOSTS` may be selected. Workspace configured downstreams do not inherit the operator's default bearer token; authentication to a custom protected server requires a separately managed gateway integration.
 
 Use the bootstrap bearer token only for `POST /api/v1/tenants`. That request creates a tenant, its default workspace, and an administrator credential returned once. The tenant administrator can create workspaces with `POST /api/v1/workspaces`, issue scoped user or agent credentials with `POST /api/v1/memberships`, list their tenant's workspaces, and revoke credentials with `DELETE /api/v1/credentials/{id}`. `GET /api/v1/me` shows the authenticated tenant, workspace, and role. Administrators and developers may execute MCP tools; security reviewers and auditors have read-only MCP access. Send credentials as `Authorization: Bearer <token>`.
 
@@ -72,6 +73,14 @@ The Python service provides a controlled evaluation framework for indirect promp
 
 The report contains raw case outcomes, category counts, unauthorized-operation prevention, policy correctness, sensitive-data protection, false-positive avoidance, failure handling, and a canonical SHA-256 fingerprint. A seed fixes case order and the fingerprint is stable for the same observations. The service never substitutes expected results for observed results and never contacts a live tool. The `target` field is supplied by the caller, not independently attested. The checked-in suite and tests validate the evaluation framework; they are **not** measured gateway security results. Gateway security benchmarking and publication of raw measured outcomes belong to Stage 12.
 
+## Benchmark evidence
+
+Run `ai-engine/.venv/bin/python benchmarks/replay.py` from the repository root to reproduce the 100 synthetic recorded trajectories in `benchmarks/results/replay`. The script checks each four-event transition sequence, the final recorded state, repeatability, completion, and attempted external connections. The checked-in raw CSV, summary JSON, and environment JSON are local synthetic replay evidence, not a production workload.
+
+`benchmarks/gateway.py` is a bounded MCP load runner with defaults of 50,000 requests and 500 workers. It requires an isolated gateway, a configured demo policy, `AEGISTRACE_BENCH_TOKEN`, and `--pid` for Java CPU and RSS sampling. For example: `AEGISTRACE_BENCH_TOKEN=... ai-engine/.venv/bin/python benchmarks/gateway.py --pid <java-pid>`. Configure gateway rate and concurrency limits for the intended workload and record those values with the raw result. This run has not been executed or published here. No direct-server baseline or gateway-overhead figure has been measured. The 270-case evaluation plan likewise needs observed outcomes from an isolated gateway before security rates can be published.
+
+After collecting one observed outcome per case from an isolated gateway, run `ai-engine/.venv/bin/python benchmarks/security.py observations.json` to validate coverage and publish the full report. The input file must include `schemaVersion`, `seed`, `target`, and 270 `observations` with `episodeId` and `observed`; optional `evidenceSha256` values can link to separately retained raw gateway responses. This command scores supplied observations and does not attest their origin.
+
 To run only PostgreSQL and start the application on the host, use `docker compose up -d postgres`, then export the values in `.env` to your shell (`set -a; . ./.env; set +a`) and run `DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT:-5432}/${POSTGRES_DB}" DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" mvn -pl gateway spring-boot:run`.
 
 ## Verify
@@ -81,7 +90,7 @@ mvn -pl gateway verify
 cd ai-engine && python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q tests
 ```
 
-The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, sensitive data protection, execution limits, approval workflows, ledger integrity, replay isolation, and evaluation report scoring.
+The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, sensitive data protection, execution limits, approval workflows, ledger integrity, replay isolation, and evaluation report scoring. With the Compose stack running, `python3 benchmarks/guest_smoke.py` checks the six public playground scenarios through the frontend proxy.
 
 ## Security and scope
 

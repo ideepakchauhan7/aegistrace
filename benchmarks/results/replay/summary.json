@@ -1,0 +1,9 @@
+{
+  "mode": "synthetic-recorded-trajectories",
+  "trajectories": 100,
+  "completed": 100,
+  "reproducible": 100,
+  "stateDiscrepancies": 0,
+  "transitionDiscrepancies": 0,
+  "externalNetworkAttempts": 0
+}

@@ -36,10 +36,13 @@ public class IdentitySecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/api/v1/status").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/demo/sessions").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/tenants").hasAuthority("PLATFORM_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/runs").hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/replays").hasAuthority("WORKSPACE_MEMBER")
+                        .requestMatchers("/api/v1/evaluations", "/api/v1/evaluations/**")
+                        .hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/ledger/**").hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers("/api/v1/approvals", "/api/v1/approvals/**")
                         .hasAuthority("WORKSPACE_MEMBER")

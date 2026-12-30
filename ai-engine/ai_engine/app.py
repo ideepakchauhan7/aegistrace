@@ -7,6 +7,7 @@ import secrets
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from .evaluation import EvaluationInput, build_suite, evaluate
 from .replay import ReplayInput, replay_recorded
 
 
@@ -33,6 +34,17 @@ def create_app(token: str | None = None) -> FastAPI:
     @app.post("/internal/v1/replays", dependencies=[Depends(require_token)])
     def replay(request: ReplayInput) -> dict:
         return replay_recorded(request)
+
+    @app.get("/internal/v1/evaluations/suite", dependencies=[Depends(require_token)])
+    def evaluation_suite(seed: int = 7) -> dict:
+        if seed < 0 or seed > 1_000_000:
+            raise HTTPException(status_code=400, detail="Seed is out of range")
+        return {"schemaVersion": 1, "seed": seed, "fixtureSet": "aegistrace-adversarial-v1",
+                "episodes": [episode.as_public() for episode in build_suite(seed)]}
+
+    @app.post("/internal/v1/evaluations", dependencies=[Depends(require_token)])
+    def evaluation(request: EvaluationInput) -> dict:
+        return evaluate(request)
 
     return app
 

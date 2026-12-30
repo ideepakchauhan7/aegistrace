@@ -22,13 +22,14 @@ import io.modelcontextprotocol.modern.server.feature.ToolsPage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.concurrent.TimeUnit;
 
 public class DownstreamToolRepository implements McpSyncToolRepository {
 
     private static final Logger LOG = LoggerFactory.getLogger(DownstreamToolRepository.class);
 
-    private final McpSyncClient downstream;
+    private final Function<AuthenticatedActor, McpSyncClient> downstreamFor;
     private final IdentityAccess access;
     private final PolicyEvaluator policies;
     private final SensitiveDataProtection sensitiveData;
@@ -39,7 +40,14 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
     public DownstreamToolRepository(McpSyncClient downstream, IdentityAccess access, PolicyEvaluator policies,
                                     SensitiveDataProtection sensitiveData, ExecutionService execution,
                                     ApprovalService approvals, LedgerService ledger) {
-        this.downstream = downstream;
+        this(actor -> downstream, access, policies, sensitiveData, execution, approvals, ledger);
+    }
+
+    public DownstreamToolRepository(Function<AuthenticatedActor, McpSyncClient> downstreamFor,
+                                    IdentityAccess access, PolicyEvaluator policies,
+                                    SensitiveDataProtection sensitiveData, ExecutionService execution,
+                                    ApprovalService approvals, LedgerService ledger) {
+        this.downstreamFor = downstreamFor;
         this.access = access;
         this.policies = policies;
         this.sensitiveData = sensitiveData;
@@ -53,12 +61,13 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
         if (cursor != null) {
             throw McpException.invalidParams("Unknown tool-list cursor");
         }
-        var tools = downstream.listTools().list().tools();
+        var tools = downstreamFor.apply(access.current()).listTools().list().tools();
         return ToolsPage.of(tools);
     }
 
     @Override
     public McpSyncTool find(McpRequestContext context, String name) {
+        McpSyncClient downstream = downstreamFor.apply(access.current());
         Tool tool = downstream.listTools().list().tools().stream()
                 .filter(candidate -> candidate.name().equals(name))
                 .findFirst()

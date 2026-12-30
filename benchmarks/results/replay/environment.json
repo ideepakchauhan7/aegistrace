@@ -1,0 +1,10 @@
+{
+  "date": "2026-12-30",
+  "system": "Linux 7.0.0-14-generic",
+  "logicalCpus": 16,
+  "memory": "15 GiB",
+  "python": "3.12.13",
+  "dataset": "100 generated synthetic hash-chained trajectories, four events each",
+  "command": "ai-engine/.venv/bin/python benchmarks/replay.py",
+  "scope": "offline replay fidelity only; no gateway performance or production security inference"
+}

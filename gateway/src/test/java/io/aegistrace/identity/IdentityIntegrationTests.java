@@ -4,10 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.aegistrace.mcp.WorkspaceDownstreamService;
+import io.modelcontextprotocol.modern.client.McpSyncClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -40,6 +43,9 @@ class IdentityIntegrationTests {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired WorkspaceDownstreamService downstream;
+    @Autowired CredentialService credentials;
+    @Autowired McpSyncClient defaultClient;
 
     @Test
     void credentialsAreTenantScopedAndRevocable() throws Exception {
@@ -49,7 +55,27 @@ class IdentityIntegrationTests {
         JsonNode first = provision("acme");
         JsonNode second = provision("other");
         String admin = first.get("token").asText();
+        String otherAdmin = second.get("token").asText();
         String otherWorkspace = second.get("workspaceId").asText();
+
+        mvc.perform(put("/api/v1/mcp/downstream").header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"http://localhost:9999/mcp\"}"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/mcp/downstream").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.url")
+                        .value("http://localhost:9999/mcp"));
+        mvc.perform(get("/api/v1/mcp/downstream").header("Authorization", "Bearer " + otherAdmin))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.url")
+                        .value("http://localhost:8081/mcp"));
+        assertThat(downstream.clientFor(credentials.authenticate(admin))).isNotSameAs(defaultClient);
+        assertThat(downstream.clientFor(credentials.authenticate(otherAdmin))).isSameAs(defaultClient);
+        mvc.perform(put("/api/v1/mcp/downstream").header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"url\":\"http://169.254.169.254/latest/meta-data\"}"))
+                .andExpect(status().isBadRequest());
 
         String workspaceList = mvc.perform(get("/api/v1/workspaces").header("Authorization", "Bearer " + admin))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();

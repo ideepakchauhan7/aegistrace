@@ -46,11 +46,12 @@ public class McpProxyConfiguration {
     }
 
     @Bean
-    DownstreamToolRepository downstreamToolRepository(McpSyncClient client, IdentityAccess access,
+    DownstreamToolRepository downstreamToolRepository(WorkspaceDownstreamService downstream, IdentityAccess access,
                                                        PolicyEvaluator policies, SensitiveDataProtection sensitiveData,
                                                        ExecutionService execution, ApprovalService approvals,
                                                        LedgerService ledger) {
-        return new DownstreamToolRepository(client, access, policies, sensitiveData, execution, approvals, ledger);
+        return new DownstreamToolRepository(downstream::clientFor, access, policies,
+                sensitiveData, execution, approvals, ledger);
     }
 
     @Bean

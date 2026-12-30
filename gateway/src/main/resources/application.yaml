@@ -7,6 +7,7 @@ spring:
     password: ${DATABASE_PASSWORD}
   flyway:
     enabled: true
+    default-schema: public
   threads:
     virtual:
       enabled: true
@@ -19,6 +20,11 @@ aegistrace:
   replay:
     url: ${AEGISTRACE_REPLAY_URL:}
     internal-token: ${AEGISTRACE_REPLAY_INTERNAL_TOKEN:}
+  evaluation:
+    url: ${AEGISTRACE_EVALUATION_URL:}
+  demo:
+    enabled: ${AEGISTRACE_DEMO_ENABLED:false}
+    downstream-url: ${AEGISTRACE_DEMO_DOWNSTREAM_URL:}
   approval:
     ttl: ${AEGISTRACE_APPROVAL_TTL:15m}
   sensitive-data:
