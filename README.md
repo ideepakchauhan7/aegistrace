@@ -48,7 +48,9 @@ rules:
     roles: [ADMINISTRATOR, DEVELOPER]
 ```
 
-Rules may use `effect: DENY` or `REQUIRE_APPROVAL`, `agents: [<agent-principal-uuid>]`, `argumentEquals: {name: value}` for exact top-level scalar arguments, and `maxCallsPerRun` on an allow rule. The highest priority matching rule wins; ties choose deny, then approval, then allow, followed by rule ID. No match denies. Approval and run-budget rules currently deny execution until their workflow and enforcement stages are implemented. Administrators can validate YAML at `POST /api/v1/policies/validate`, simulate a decision at `POST /api/v1/policies/test`, list versions at `GET /api/v1/policies/workspaces/{workspaceId}/versions`, read a version by appending `/{version}`, and activate an existing version at `POST /api/v1/policies/workspaces/{workspaceId}/activate/{version}`.
+Rules may use `effect: DENY` or `REQUIRE_APPROVAL`, `agents: [<agent-principal-uuid>]`, `argumentEquals: {name: value}` for exact top-level scalar arguments, and `maxCallsPerRun` on an allow rule. The highest priority matching rule wins; ties choose deny, then approval, then allow, followed by rule ID. No match denies. Administrators can validate YAML at `POST /api/v1/policies/validate`, simulate a decision at `POST /api/v1/policies/test`, list versions at `GET /api/v1/policies/workspaces/{workspaceId}/versions`, read a version by appending `/{version}`, and activate an existing version at `POST /api/v1/policies/workspaces/{workspaceId}/activate/{version}`.
+
+For a `REQUIRE_APPROVAL` rule, the first MCP tool call creates a pending request and returns an error containing its approval ID and expiry. Reviewers and administrators in the same workspace can list requests at `GET /api/v1/approvals`, inspect one at `GET /api/v1/approvals/{id}`, and submit `{"decision":"APPROVE"}` or `{"decision":"REJECT"}` to `POST /api/v1/approvals/{id}/decisions`. Developers can view their own requests. The requester cannot decide their own request. Retry the exact tool name and arguments with `aegistrace/approvalId` in the MCP `tools/call` `_meta`; include the original `aegistrace/runId` if the request used one. Approval is consumed before dispatch and cannot be reused, including after downstream failure. Requests expire after 15 minutes by default; set `AEGISTRACE_APPROVAL_TTL` in `.env` to change this, up to 24 hours. A policy version change invalidates outstanding approvals.
 
 After a policy allows a tool call, the gateway blocks arguments containing email addresses, credential fields or assignments, bearer/basic tokens, supported API-key formats, or configured identifier literals. It never rewrites arguments before execution. Text and structured downstream results are redacted; binary or other uninspectable result content is blocked. Configure comma-separated identifier literals of 4–128 characters with `AEGISTRACE_SENSITIVE_IDENTIFIERS` in the local `.env`. Email and identifier redaction tokens are stable within a tenant while the bootstrap secret remains unchanged. Response metadata is omitted because it cannot be safely inspected in this stage.
 
@@ -62,7 +64,7 @@ To run only PostgreSQL and start the application on the host, use `docker compos
 mvn -pl gateway verify
 ```
 
-The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, sensitive data protection, and execution limits.
+The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, sensitive data protection, execution limits, and approval workflows.
 
 ## Security and scope
 

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.aegistrace.execution.ExecutionService;
+import io.aegistrace.approval.ApprovalService;
 import io.aegistrace.identity.AuthenticatedActor;
 import io.aegistrace.identity.IdentityAccess;
 import io.aegistrace.policy.PolicyDecision;
@@ -30,9 +31,11 @@ import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
 import io.modelcontextprotocol.modern.server.feature.ToolsPage;
 import reactor.core.publisher.Flux;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
@@ -52,7 +55,7 @@ class DownstreamToolRepositoryTests {
         McpSyncClient client = client(false);
         DownstreamToolRepository repository = new DownstreamToolRepository(client, new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
-                execution());
+                execution(), null);
 
         ListToolsResult result = client.listTools().list();
         assertThat(repository.list(null, null).tools()).containsExactlyElementsOf(result.tools());
@@ -74,7 +77,7 @@ class DownstreamToolRepositoryTests {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
-                execution());
+                execution(), null);
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -92,7 +95,7 @@ class DownstreamToolRepositoryTests {
         authenticate("AUDITOR");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(false), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
-                execution());
+                execution(), null);
         McpSyncTool proxied = repository.find(null, "read_status");
 
         assertThatThrownBy(() -> proxied.handler().call(null,
@@ -105,7 +108,7 @@ class DownstreamToolRepositoryTests {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.DENY, 2, "blocked", "Denied by policy", null),
-                protection(), execution());
+                protection(), execution(), null);
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -119,11 +122,81 @@ class DownstreamToolRepositoryTests {
     }
 
     @Test
+    void approvalPolicyCreatesPendingRequestWithoutCallingDownstream() {
+        authenticate("DEVELOPER");
+        UUID approvalId = UUID.randomUUID();
+        ApprovalService approvals = new ApprovalService(null, new com.fasterxml.jackson.databind.ObjectMapper(),
+                Duration.ofMinutes(15)) {
+            @Override
+            public Approval request(AuthenticatedActor actor, String tool, Map<String, Object> arguments,
+                                    Object runValue, PolicyDecision policy) {
+                assertThat(tool).isEqualTo("read_status");
+                assertThat(arguments).isEqualTo(Map.of("verbose", true));
+                return new Approval(approvalId, actor.principalId(), tool, arguments, "hash", null,
+                        policy.version(), policy.ruleId(), "PENDING", Instant.now(),
+                        Instant.now().plusSeconds(900), null, null, null);
+            }
+        };
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
+                (actor, tool, args) -> new PolicyDecision(Effect.REQUIRE_APPROVAL, 2, "approval", "Review", null),
+                protection(), execution(), approvals);
+
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
+                .find(null, "read_status").handler().call(null,
+                        CallToolRequest.builder("read_status").arguments(Map.of("verbose", true)).build());
+
+        CallToolResult result = (CallToolResult) response.result();
+        assertThat(result.isError()).isTrue();
+        assertThat(result.content().toString()).contains("Human approval required", approvalId.toString())
+                .doesNotContain("Downstream MCP tool call failed");
+    }
+
+    @Test
+    void approvedRetryDispatchesOnlyOnce() {
+        authenticate("DEVELOPER");
+        UUID approvalId = UUID.randomUUID();
+        AtomicInteger consumed = new AtomicInteger();
+        ApprovalService approvals = new ApprovalService(null, new com.fasterxml.jackson.databind.ObjectMapper(),
+                Duration.ofMinutes(15)) {
+            @Override
+            public void verify(AuthenticatedActor actor, UUID id, String tool, Map<String, Object> arguments,
+                               Object runValue, PolicyDecision policy) {
+                assertThat(id).isEqualTo(approvalId);
+                if (consumed.get() != 0) throw new Rejected("Approval is unavailable for this action");
+            }
+
+            @Override
+            public void consume(AuthenticatedActor actor, UUID id, String tool, Map<String, Object> arguments,
+                                Object runValue, PolicyDecision policy) {
+                consumed.incrementAndGet();
+            }
+        };
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(false), new IdentityAccess(),
+                (actor, tool, args) -> new PolicyDecision(Effect.REQUIRE_APPROVAL, 2, "approval", "Review", null),
+                protection(), execution(), approvals);
+        CallToolRequest request = CallToolRequest.builder("read_status").arguments(Map.of())
+                .meta(Map.of("aegistrace/approvalId", approvalId.toString())).build();
+        McpSyncTool proxied = repository.find(null, "read_status");
+
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> first = (McpSyncResponse.Result<CallToolOutcome>) proxied.handler()
+                .call(null, request);
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> replay = (McpSyncResponse.Result<CallToolOutcome>) proxied.handler()
+                .call(null, request);
+
+        assertThat(((CallToolResult) first.result()).isError()).isNotEqualTo(true);
+        assertThat(((CallToolResult) replay.result()).isError()).isTrue();
+        assertThat(consumed.get()).isEqualTo(1);
+    }
+
+    @Test
     void blocksSensitiveArgumentsBeforeDownstreamCall() {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
-                execution());
+                execution(), null);
 
         @SuppressWarnings("unchecked")
         McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
@@ -145,7 +218,7 @@ class DownstreamToolRepositoryTests {
                 .build();
         DownstreamToolRepository repository = new DownstreamToolRepository(client(false, downstream),
                 new IdentityAccess(), (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null),
-                protection(), execution());
+                protection(), execution(), null);
 
         @SuppressWarnings("unchecked")
         McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository

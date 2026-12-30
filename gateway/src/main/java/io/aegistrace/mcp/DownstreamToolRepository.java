@@ -1,8 +1,10 @@
 package io.aegistrace.mcp;
 
+import io.aegistrace.approval.ApprovalService;
 import io.aegistrace.execution.ExecutionService;
 import io.aegistrace.identity.IdentityAccess;
 import io.aegistrace.policy.PolicyEvaluator;
+import io.aegistrace.policy.PolicyDefinition.Effect;
 import io.aegistrace.sensitive.SensitiveDataProtection;
 import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
 import io.modelcontextprotocol.modern.McpSchema.TextContent;
@@ -16,6 +18,7 @@ import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
 import io.modelcontextprotocol.modern.server.feature.ToolsPage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.UUID;
 
 public class DownstreamToolRepository implements McpSyncToolRepository {
 
@@ -26,14 +29,17 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
     private final PolicyEvaluator policies;
     private final SensitiveDataProtection sensitiveData;
     private final ExecutionService execution;
+    private final ApprovalService approvals;
 
     public DownstreamToolRepository(McpSyncClient downstream, IdentityAccess access, PolicyEvaluator policies,
-                                    SensitiveDataProtection sensitiveData, ExecutionService execution) {
+                                    SensitiveDataProtection sensitiveData, ExecutionService execution,
+                                    ApprovalService approvals) {
         this.downstream = downstream;
         this.access = access;
         this.policies = policies;
         this.sensitiveData = sensitiveData;
         this.execution = execution;
+        this.approvals = approvals;
     }
 
     @Override
@@ -57,7 +63,7 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
         return McpSyncTool.of(tool, (requestContext, request) -> {
             access.requireToolExecution();
             var decision = policies.evaluate(access.current(), tool.name(), request.arguments());
-            if (!decision.permitsExecution()) {
+            if (decision.effect() == Effect.DENY) {
                 String explanation = decision.reason() + " (policy version " + decision.version()
                         + (decision.ruleId() == null ? "" : ", rule " + decision.ruleId()) + ")";
                 return McpSyncResponse.result(CallToolResult.builder()
@@ -70,9 +76,45 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
                         .addContent(TextContent.builder("Tool arguments contain sensitive or uninspectable data").build())
                         .isError(true).build());
             }
+            Object runId = request.meta() == null ? null : request.meta().get("aegistrace/runId");
+            Object approvalValue = request.meta() == null ? null : request.meta().get("aegistrace/approvalId");
+            UUID approvalId = null;
+            if (decision.effect() == Effect.REQUIRE_APPROVAL) {
+                if (approvalValue == null) {
+                    try {
+                        var pending = approvals.request(access.current(), tool.name(), request.arguments(), runId,
+                                decision);
+                        return McpSyncResponse.result(error("Human approval required; approval ID " + pending.id()
+                                + "; expires " + pending.expiresAt()));
+                    } catch (ApprovalService.Rejected rejected) {
+                        return McpSyncResponse.result(error(rejected.getMessage()));
+                    } catch (RuntimeException ignored) {
+                        return McpSyncResponse.result(error("Approval service is unavailable"));
+                    }
+                }
+                if (!(approvalValue instanceof String text)) {
+                    return McpSyncResponse.result(error("Invalid approval ID"));
+                }
+                try {
+                    approvalId = UUID.fromString(text);
+                    if (!approvalId.toString().equals(text)) throw new IllegalArgumentException();
+                } catch (IllegalArgumentException exception) {
+                    return McpSyncResponse.result(error("Invalid approval ID"));
+                }
+            } else if (approvalValue != null) {
+                return McpSyncResponse.result(error("Approval is not required for this action"));
+            }
+            if (approvalId != null) {
+                try {
+                    approvals.verify(access.current(), approvalId, tool.name(), request.arguments(), runId, decision);
+                } catch (ApprovalService.Rejected rejected) {
+                    return McpSyncResponse.result(error(rejected.getMessage()));
+                } catch (RuntimeException ignored) {
+                    return McpSyncResponse.result(error("Approval service is unavailable"));
+                }
+            }
             ExecutionService.Reservation reservation;
             try {
-                Object runId = request.meta() == null ? null : request.meta().get("aegistrace/runId");
                 reservation = execution.reserve(access.current(), runId, decision.maxCallsPerRun(), request.arguments());
             } catch (ExecutionService.Rejected rejected) {
                 return McpSyncResponse.result(error(rejected.getMessage()));
@@ -80,6 +122,16 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
                 return McpSyncResponse.result(error("Execution limits are unavailable"));
             }
             try {
+                if (approvalId != null) {
+                    try {
+                        approvals.consume(access.current(), approvalId, tool.name(), request.arguments(), runId,
+                                decision);
+                    } catch (ApprovalService.Rejected rejected) {
+                        return McpSyncResponse.result(error(rejected.getMessage()));
+                    } catch (RuntimeException ignored) {
+                        return McpSyncResponse.result(error("Approval service is unavailable"));
+                    }
+                }
                 CallToolResult response = downstream.tool(tool.name())
                         .arguments(request.arguments())
                         .callTimeout(reservation.timeout())

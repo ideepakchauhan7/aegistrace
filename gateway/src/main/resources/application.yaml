@@ -16,6 +16,8 @@ server:
 
 aegistrace:
   bootstrap-token: ${AEGISTRACE_BOOTSTRAP_TOKEN:}
+  approval:
+    ttl: ${AEGISTRACE_APPROVAL_TTL:15m}
   sensitive-data:
     identifiers: ${AEGISTRACE_SENSITIVE_IDENTIFIERS:}
   execution:
