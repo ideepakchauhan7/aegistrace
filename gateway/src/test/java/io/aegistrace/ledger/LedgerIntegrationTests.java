@@ -1,6 +1,7 @@
 package io.aegistrace.ledger;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -81,6 +82,10 @@ class LedgerIntegrationTests {
         ledger.outcome(fixture.developer(), uncertain, Outcome.UNCERTAIN, null, "DOWNSTREAM_CALL_FAILED", 4);
 
         assertThat(ledger.verify(fixture.reviewer()).valid()).isTrue();
+        LedgerService.Snapshot snapshot = ledger.snapshot(fixture.reviewer(), 0, 100);
+        assertThat(snapshot.headSequence()).isEqualTo(6);
+        assertThat(snapshot.events()).hasSize(6);
+        assertThat(snapshot.events().get(2).eventJson()).contains("TOOL_INTENT");
         List<LedgerService.Event> events = ledger.events(fixture.reviewer(), 0, 100);
         assertThat(events).hasSize(6);
         assertThat(events.stream().map(event -> event.payload().get("type").asText()).toList())
@@ -102,6 +107,12 @@ class LedgerIntegrationTests {
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].payload.type").value("RUN_STARTED"));
         mvc.perform(get("/api/v1/ledger/events").header("Authorization", bearer(fixture.developerToken())))
                 .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/replays").header("Authorization", bearer(fixture.developerToken()))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/replays").header("Authorization", bearer(fixture.reviewerToken()))
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isServiceUnavailable());
         Fixture foreign = provision();
         assertThat(ledger.events(foreign.reviewer(), 0, 100)).isEmpty();
     }
@@ -121,6 +132,8 @@ class LedgerIntegrationTests {
                 WHERE tenant_id = ? AND workspace_id = ? AND sequence = 1
                 """, original + " ", fixture.admin().tenantId(), fixture.admin().workspaceId());
         assertThat(ledger.verify(fixture.admin()).valid()).isFalse();
+        assertThatThrownBy(() -> ledger.snapshot(fixture.admin(), 0, 100))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
         jdbc.update("""
                 UPDATE aegistrace.ledger_event SET event_json = ?
                 WHERE tenant_id = ? AND workspace_id = ? AND sequence = 1

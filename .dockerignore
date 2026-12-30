@@ -3,3 +3,6 @@
 **/target
 **/.idea
 **/*.log
+**/.venv
+**/__pycache__
+**/.pytest_cache

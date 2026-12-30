@@ -24,6 +24,21 @@ services:
       retries: 10
     restart: unless-stopped
 
+  ai-engine:
+    build:
+      context: .
+      dockerfile: ai-engine/Dockerfile
+    environment:
+      AEGISTRACE_REPLAY_INTERNAL_TOKEN: ${AEGISTRACE_REPLAY_INTERNAL_TOKEN:?Set AEGISTRACE_REPLAY_INTERNAL_TOKEN in .env}
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   gateway:
     build:
       context: .
@@ -33,6 +48,8 @@ services:
       DATABASE_USERNAME: ${POSTGRES_USER:-aegistrace}
       DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       AEGISTRACE_BOOTSTRAP_TOKEN: ${AEGISTRACE_BOOTSTRAP_TOKEN:?Set AEGISTRACE_BOOTSTRAP_TOKEN in .env}
+      AEGISTRACE_REPLAY_URL: http://ai-engine:8000/internal/v1/replays
+      AEGISTRACE_REPLAY_INTERNAL_TOKEN: ${AEGISTRACE_REPLAY_INTERNAL_TOKEN:?Set AEGISTRACE_REPLAY_INTERNAL_TOKEN in .env}
       AEGISTRACE_SENSITIVE_IDENTIFIERS: ${AEGISTRACE_SENSITIVE_IDENTIFIERS:-}
       AEGISTRACE_MAX_CALLS_PER_MINUTE: ${AEGISTRACE_MAX_CALLS_PER_MINUTE:-60}
       AEGISTRACE_MAX_CONCURRENT_CALLS: ${AEGISTRACE_MAX_CONCURRENT_CALLS:-4}
@@ -52,6 +69,8 @@ services:
         condition: service_healthy
       demo-mcp-server:
         condition: service_started
+      ai-engine:
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:

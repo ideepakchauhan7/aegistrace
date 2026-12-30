@@ -16,6 +16,9 @@ server:
 
 aegistrace:
   bootstrap-token: ${AEGISTRACE_BOOTSTRAP_TOKEN:}
+  replay:
+    url: ${AEGISTRACE_REPLAY_URL:}
+    internal-token: ${AEGISTRACE_REPLAY_INTERNAL_TOKEN:}
   approval:
     ttl: ${AEGISTRACE_APPROVAL_TTL:15m}
   sensitive-data:

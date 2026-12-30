@@ -1,6 +1,6 @@
 # AegisTrace
 
-AegisTrace is an open-source AI agent security gateway and deterministic execution replay project. The repository is being built in verified stages; the current increment includes a stateless MCP gateway and a controlled demo MCP server.
+AegisTrace is an open-source AI agent security gateway and recorded execution replay project. The repository is being built in verified stages; the current increment includes a stateless MCP gateway, a controlled demo MCP server, and an offline Python replay service.
 
 ## Stage tracker
 
@@ -10,13 +10,17 @@ AegisTrace is an open-source AI agent security gateway and deterministic executi
 - [x] Stage 4 — Declarative policy engine and immutable policy versions
 - [x] Stage 5 — Sensitive argument blocking and response redaction
 - [x] Stage 6 — Rate, concurrency, and execution budgets
-- [ ] Stages 7–13 — Approvals, ledger, replay, evaluation, UI, testing and distribution
+- [x] Stage 7 — Scoped human approvals
+- [x] Stage 8 — Tamper-evident execution ledger
+- [x] Stage 9 — Offline replay of recorded trajectories
+- [ ] Stages 10–13 — Evaluation, UI, testing and distribution
 
 ## Prerequisites
 
 - Java 21
 - Maven 3.9+
 - Docker Engine with Compose
+- Python 3.12 for running the replay service and its tests outside Docker
 
 ## Run locally
 
@@ -26,13 +30,13 @@ Create a local environment file and choose a development-only database password:
 cp .env.example .env
 ```
 
-Edit `POSTGRES_PASSWORD` and set a random `AEGISTRACE_BOOTSTRAP_TOKEN` of at least 32 characters in `.env`, then start PostgreSQL and the gateway:
+Edit `POSTGRES_PASSWORD` and set different random values of at least 32 characters for `AEGISTRACE_BOOTSTRAP_TOKEN` and `AEGISTRACE_REPLAY_INTERNAL_TOKEN` in `.env`, then start the services:
 
 ```sh
 docker compose up --build
 ```
 
-The gateway listens on `http://localhost:8080`; the demo MCP server stays on the Compose network and is not published to the host. Check `http://localhost:8080/actuator/health` for dependency health, `http://localhost:8080/api/v1/status` for service metadata, and use `http://localhost:8080/mcp` as the MCP endpoint. The demo server exposes one read-only `read_status` tool through the gateway. PostgreSQL data persists in the `aegistrace-postgres` named volume.
+The gateway listens on `http://localhost:8080`; the demo MCP server and Python replay service stay on the Compose network and are not published to the host. Check `http://localhost:8080/actuator/health` for dependency health, `http://localhost:8080/api/v1/status` for service metadata, and use `http://localhost:8080/mcp` as the MCP endpoint. The demo server exposes one read-only `read_status` tool through the gateway. PostgreSQL data persists in the `aegistrace-postgres` named volume.
 
 Use the bootstrap bearer token only for `POST /api/v1/tenants`. That request creates a tenant, its default workspace, and an administrator credential returned once. The tenant administrator can create workspaces with `POST /api/v1/workspaces`, issue scoped user or agent credentials with `POST /api/v1/memberships`, list their tenant's workspaces, and revoke credentials with `DELETE /api/v1/credentials/{id}`. `GET /api/v1/me` shows the authenticated tenant, workspace, and role. Administrators and developers may execute MCP tools; security reviewers and auditors have read-only MCP access. Send credentials as `Authorization: Bearer <token>`.
 
@@ -58,19 +62,22 @@ Every tool call is limited per authenticated principal to 60 calls in a 60-secon
 
 The workspace ledger records run creation, authorization decisions and policy versions, tool intent before downstream dispatch, local rejections, and tool outcomes with latency. Outcomes are `COMPLETED`, `FAILED`, or `UNCERTAIN` when a downstream call throws; an intent left without an outcome after a crash appears in `unresolvedIntents`. Only an argument SHA-256 fingerprint and sanitized tool responses are persisted. Each event contains canonical JSON and a SHA-256 hash of the previous hash, a newline, and the event JSON. PostgreSQL row locks order concurrent appends. Administrators, security reviewers, and auditors can inspect `GET /api/v1/ledger/events?after=0&limit=100` and check the chain with `GET /api/v1/ledger/verify` in their workspace. Verification detects changed, missing, or reordered rows and a mismatched chain head. The ledger is tamper-evident, not immutable or tamper-proof: a database administrator able to rewrite the full chain and head can forge a new history.
 
+Administrators, security reviewers, and auditors can submit `POST /api/v1/replays` with `{"after":0,"limit":100}` to replay a workspace ledger window. The gateway verifies the full chain, then sends at most 100 events and 1 MB of recorded data to the Python service through its authenticated `/internal/v1/replays` API. The LangGraph workflow uses recorded tool outcomes as stubs and never calls a live MCP tool. The response includes an inspected trajectory, outcome counters, final per-action states, an unresolved-intent count, a reproducibility fingerprint, and `window.complete` so partial windows are visible. Optional `expectedState` fields (including `actions`) and `expectedFingerprint` enable comparisons with a prior result. Repeating the same recorded window gives the same playback result; changing prompts or models would be a separate experimental run and would not make newly generated outputs deterministic. The Python service receives sanitized events from Java and has no ledger write access.
+
 To run only PostgreSQL and start the application on the host, use `docker compose up -d postgres`, then export the values in `.env` to your shell (`set -a; . ./.env; set +a`) and run `DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT:-5432}/${POSTGRES_DB}" DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" mvn -pl gateway spring-boot:run`.
 
 ## Verify
 
 ```sh
 mvn -pl gateway verify
+cd ai-engine && python3.12 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt && .venv/bin/python -m pytest -q tests
 ```
 
-The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, sensitive data protection, execution limits, approval workflows, and ledger integrity.
+The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, sensitive data protection, execution limits, approval workflows, ledger integrity, and replay isolation.
 
 ## Security and scope
 
-The checked-in configuration contains no production credentials. `.env` is ignored by Git. Issued credentials contain 256 random bits; only their SHA-256 hashes are stored. The gateway accepts only stateless MCP protocol revision 2026-07-28, and the downstream URL must match `MCP_DOWNSTREAM_ALLOWED_HOSTS`; HTTP clients cannot register or change endpoints. Set `MCP_DOWNSTREAM_BEARER_TOKEN` to authenticate to a protected downstream. Use TLS in front of the gateway outside local development. Replay is a later roadmap stage.
+The checked-in configuration contains no production credentials. `.env` is ignored by Git. Issued credentials contain 256 random bits; only their SHA-256 hashes are stored. The gateway accepts only stateless MCP protocol revision 2026-07-28, and the downstream URL must match `MCP_DOWNSTREAM_ALLOWED_HOSTS`; HTTP clients cannot register or change endpoints. Set `MCP_DOWNSTREAM_BEARER_TOKEN` to authenticate to a protected downstream. Use TLS in front of the gateway outside local development.
 
 ## License
 

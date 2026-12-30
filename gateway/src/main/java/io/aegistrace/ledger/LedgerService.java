@@ -162,6 +162,37 @@ public class LedgerService {
                 }, actor.tenantId(), actor.workspaceId(), after, limit);
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Snapshot snapshot(AuthenticatedActor actor, long after, int limit) {
+        if (after < 0 || limit < 1 || limit > 100) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Invalid replay window");
+        }
+        Verification verification = verify(actor);
+        if (!verification.valid()) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.CONFLICT,
+                    "Ledger integrity check failed");
+        }
+        if (after > verification.checkedEvents()) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Replay start is beyond the ledger head");
+        }
+        List<RecordedEvent> recorded = jdbc.query("""
+                SELECT sequence, event_json, previous_hash, event_hash FROM aegistrace.ledger_event
+                WHERE tenant_id = ? AND workspace_id = ? AND sequence > ?
+                ORDER BY sequence LIMIT ?
+                """, (row, index) -> new RecordedEvent(row.getLong("sequence"), row.getString("event_json"),
+                        row.getString("previous_hash"), row.getString("event_hash")),
+                actor.tenantId(), actor.workspaceId(), after, limit);
+        long bytes = recorded.stream().mapToLong(event ->
+                event.eventJson().getBytes(StandardCharsets.UTF_8).length).sum();
+        if (bytes > 1_000_000) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,
+                    "Replay window exceeds one megabyte");
+        }
+        return new Snapshot(verification.checkedEvents(), recorded);
+    }
+
     private void append(AuthenticatedActor actor, String type, Map<String, Object> details) {
         jdbc.update("""
                 INSERT INTO aegistrace.ledger_head (tenant_id, workspace_id, last_hash)
@@ -254,6 +285,8 @@ public class LedgerService {
     public record Verification(boolean valid, long checkedEvents, Long brokenAt, String reason,
                                int unresolvedIntents) { }
     public record Event(long sequence, JsonNode payload, String previousHash, String hash) { }
+    public record RecordedEvent(long sequence, String eventJson, String previousHash, String hash) { }
+    public record Snapshot(long headSequence, List<RecordedEvent> events) { }
     private record Head(long sequence, String hash) { }
     private record StoredEvent(long sequence, String json, String previousHash, String hash) { }
 }
