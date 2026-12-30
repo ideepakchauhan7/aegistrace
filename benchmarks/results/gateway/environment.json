@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-30",
+  "target": "isolated Docker Compose project on a shared Linux 7.0.0-14-generic host",
+  "hostLogicalCpus": 16,
+  "hostMemoryGiB": 15,
+  "docker": "29.10.2",
+  "gatewayJava": "21.0.13.1",
+  "clientPython": "3.12.13",
+  "requestsPerPhase": 50000,
+  "concurrency": 500,
+  "sequence": ["direct controlled MCP server", "gateway with synthetic administrator and allow policy"],
+  "gatewayLimits": {
+    "maxCallsPerMinute": 100000,
+    "maxConcurrentCalls": 500,
+    "maxCallsPerRun": 1,
+    "maxCallDuration": "100ms"
+  },
+  "containerLimits": {
+    "gateway": "4 CPUs, 2 GiB",
+    "postgres": "4 CPUs, 1 GiB",
+    "demoMcpServer": "2 CPUs, 512 MiB"
+  },
+  "method": "50,000 valid tools/call read_status requests per phase; direct then gateway; p50/p95/p99 are separate distribution quantiles; overhead is their difference",
+  "limitation": "Shared host and sequential phases; delta includes auth, database, policy, ledger, proxy, and network effects, not isolated policy execution time."
+}

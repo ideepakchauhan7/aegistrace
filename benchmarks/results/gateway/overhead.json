@@ -1,0 +1,8 @@
+{
+  "method": "gateway latency minus direct demo server latency at equal workload",
+  "latencyDeltaMillis": {
+    "p50Millis": 275.643605,
+    "p95Millis": 1478.0151170000004,
+    "p99Millis": 1536.0227859999995
+  }
+}

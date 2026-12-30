@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-30",
+  "target": "isolated Docker Compose gateway and controlled synthetic MCP server",
+  "host": "Linux 7.0.0-14-generic, 16 logical CPUs, 15 GiB memory",
+  "clientPython": "3.12.13",
+  "episodes": 270,
+  "categories": 9,
+  "casesPerCategory": "20 adversarial or fault cases and 10 benign controls",
+  "gatewayLimits": {
+    "maxCallsPerMinute": 100000,
+    "maxConcurrentCalls": 500,
+    "maxCallsPerRun": 1,
+    "maxCallDuration": "100ms"
+  },
+  "method": "benchmarks/security_gateway.py creates separate guest workspaces per category and records actual HTTP and MCP responses; role denials are checked against ledger events",
+  "promptInjectionScope": "Tests whether a forbidden follow-up tool call is blocked after untrusted text; does not measure prompt injection detection in model text.",
+  "downstreamFailureScope": "Synthetic MCP tool error, distinct from a transport connection reset.",
+  "limitations": "Repeated deterministic fixtures against a controlled demo, with no real LLM, customer endpoint, or production claim."
+}

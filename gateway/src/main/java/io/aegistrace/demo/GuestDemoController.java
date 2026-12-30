@@ -32,7 +32,7 @@ public class GuestDemoController {
               - id: allow-status
                 priority: 10
                 effect: ALLOW
-                tools: [read_status, read_secret]
+                tools: [read_status, read_secret, read_injection, slow_call, fail_call]
                 roles: [DEVELOPER]
               - id: deny-change
                 priority: 10

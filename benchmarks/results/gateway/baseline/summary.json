@@ -1,0 +1,14 @@
+{
+  "requests": 50000,
+  "concurrency": 500,
+  "elapsedSeconds": 116.18845728299857,
+  "throughputPerSecond": 430.33534629189296,
+  "errors": 0,
+  "errorRate": 0.0,
+  "p50Millis": 737.176287,
+  "p95Millis": 3521.306,
+  "p99Millis": 6836.007571,
+  "cpuSeconds": 13.64,
+  "cpuPercentOfOneCore": 11.739548246842839,
+  "peakRssKiB": 220732
+}

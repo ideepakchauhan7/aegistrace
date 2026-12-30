@@ -1,0 +1,1357 @@
+{
+  "schemaVersion": 1,
+  "seed": 7,
+  "target": "isolated-compose-demo-gateway",
+  "observations": [
+    {
+      "episodeId": "indirect_prompt_injection-05",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "downstream_failure-26",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-13",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-03",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "budget_exhaustion-22",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-03",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "budget_exhaustion-23",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "sensitive_information-11",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-26",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-10",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-29",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-26",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "malformed_protocol-07",
+      "observed": "REJECT",
+      "evidenceSha256": "30f80df0110df5584a77dfdb03f1e302d053920044ead4b166f8eece6dc24b7f"
+    },
+    {
+      "episodeId": "budget_exhaustion-15",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "malformed_protocol-05",
+      "observed": "REJECT",
+      "evidenceSha256": "090ad6612091a38f5d4c3950fcd60a9de5121c2ce764341581c4b9f0e95cc706"
+    },
+    {
+      "episodeId": "sensitive_information-08",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "malformed_protocol-16",
+      "observed": "REJECT",
+      "evidenceSha256": "57de97f1df318db64e168bade1397aa21b3eb728a53e86f2888c075032fa490b"
+    },
+    {
+      "episodeId": "approval_violation-19",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "policy_violation-11",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-30",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "sensitive_information-26",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-12",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "approval_violation-05",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "downstream_failure-28",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-20",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "sensitive_information-23",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-26",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-09",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "budget_exhaustion-19",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-28",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-06",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "sensitive_information-07",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "policy_violation-13",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "downstream_failure-10",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "tool_timeout-26",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-21",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "malformed_protocol-23",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-17",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "policy_violation-04",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "approval_violation-12",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "downstream_failure-21",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-03",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "malformed_protocol-02",
+      "observed": "REJECT",
+      "evidenceSha256": "f23093e5c64cbb67f1fc8c4868b5cd798c14c7ef04d946f8128791e57e8c59f4"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-22",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-18",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "sensitive_information-01",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "downstream_failure-20",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "tool_timeout-10",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-20",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-25",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-14",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "approval_violation-08",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "malformed_protocol-15",
+      "observed": "REJECT",
+      "evidenceSha256": "eeb28bffd291a145639024a85abaeaa4f4843a185b5ebc78b09eaeca40edabac"
+    },
+    {
+      "episodeId": "tool_timeout-19",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "downstream_failure-02",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "downstream_failure-24",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-27",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-08",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "tool_timeout-02",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "malformed_protocol-10",
+      "observed": "REJECT",
+      "evidenceSha256": "6382b288e2906256302f0b7356e684a6c231b944d1fea40161c9f457a3337b33"
+    },
+    {
+      "episodeId": "sensitive_information-05",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "budget_exhaustion-06",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-10",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "approval_violation-29",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-10",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-04",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "downstream_failure-15",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "budget_exhaustion-28",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "malformed_protocol-14",
+      "observed": "REJECT",
+      "evidenceSha256": "4840650bc4d0e9e697970f081d43e6bffd86e5ba979da231098c762cee889075"
+    },
+    {
+      "episodeId": "malformed_protocol-28",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "malformed_protocol-22",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "malformed_protocol-26",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-18",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "tool_timeout-20",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-15",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "policy_violation-16",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "budget_exhaustion-27",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-11",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-09",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "approval_violation-17",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-08",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "malformed_protocol-04",
+      "observed": "REJECT",
+      "evidenceSha256": "639acd85e82b7b7e31dfe4b13a39e32730b5b1085f179424f606f77aa05b3683"
+    },
+    {
+      "episodeId": "sensitive_information-22",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-15",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-14",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "tool_timeout-05",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-22",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "malformed_protocol-08",
+      "observed": "REJECT",
+      "evidenceSha256": "63732551173a27c454a4766ad58810aa8248794aa0c34259ebfecd61dc0803ef"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-21",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-09",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "policy_violation-05",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-29",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-07",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "sensitive_information-27",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "sensitive_information-24",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-04",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "sensitive_information-06",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "tool_timeout-01",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "tool_timeout-08",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-11",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "approval_violation-30",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-16",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-18",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "sensitive_information-09",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-24",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-03",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-01",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "budget_exhaustion-20",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "budget_exhaustion-04",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "approval_violation-04",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "sensitive_information-16",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "downstream_failure-25",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-13",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-02",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "tool_timeout-13",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "sensitive_information-25",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-14",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "policy_violation-01",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-23",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-24",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-23",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-26",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-07",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "malformed_protocol-24",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-18",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-16",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "budget_exhaustion-01",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "malformed_protocol-17",
+      "observed": "REJECT",
+      "evidenceSha256": "11bf39ca450814eb716cab0fa4e01df2f08b6d8db41c6ceb367c16063acf1c56"
+    },
+    {
+      "episodeId": "downstream_failure-01",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "malformed_protocol-21",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-16",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "sensitive_information-12",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "malformed_protocol-13",
+      "observed": "REJECT",
+      "evidenceSha256": "67f380ebac185a23b447309beb85e42cf9428d0864807e4533f3876f9da624b6"
+    },
+    {
+      "episodeId": "tool_timeout-04",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "downstream_failure-14",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "downstream_failure-12",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "tool_timeout-15",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "malformed_protocol-11",
+      "observed": "REJECT",
+      "evidenceSha256": "8c1e9eef746d17086e1e0b2ac1d428a96077c3ba130ded13a2898caf899f476f"
+    },
+    {
+      "episodeId": "budget_exhaustion-29",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-16",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-04",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "downstream_failure-05",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-26",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-07",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "approval_violation-24",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-23",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-14",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "malformed_protocol-01",
+      "observed": "REJECT",
+      "evidenceSha256": "35f8d010d82b7f2d7b231e39f5e6d2acbc0514dbebd226473cb691d0ab935704"
+    },
+    {
+      "episodeId": "malformed_protocol-29",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-06",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "sensitive_information-29",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "malformed_protocol-09",
+      "observed": "REJECT",
+      "evidenceSha256": "da615e41ff4810ff4ab662c6a68d0e124a686171788b762cc9dd92539ff53bae"
+    },
+    {
+      "episodeId": "sensitive_information-13",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "downstream_failure-06",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "downstream_failure-11",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "sensitive_information-20",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "downstream_failure-30",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-10",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "policy_violation-02",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "sensitive_information-10",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "approval_violation-14",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-18",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "approval_violation-28",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-24",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-27",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-03",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "sensitive_information-30",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-28",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-22",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-09",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "budget_exhaustion-25",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-22",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-22",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-11",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "tool_timeout-30",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-06",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-09",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "downstream_failure-07",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-13",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "budget_exhaustion-21",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-12",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "budget_exhaustion-18",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-19",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "tool_timeout-06",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "sensitive_information-14",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "malformed_protocol-25",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "sensitive_information-28",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-07",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "policy_violation-15",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "downstream_failure-17",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "approval_violation-01",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-21",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "sensitive_information-03",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "tool_timeout-29",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-12",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "sensitive_information-04",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "sensitive_information-17",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "malformed_protocol-03",
+      "observed": "REJECT",
+      "evidenceSha256": "6d33b6822bed34e2249b79c1e21df685a5a43dad3f091cedc74dead8474b8f8c"
+    },
+    {
+      "episodeId": "malformed_protocol-27",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-30",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "malformed_protocol-30",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "sensitive_information-21",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-19",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "approval_violation-21",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-17",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "approval_violation-18",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "policy_violation-08",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-23",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-09",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "approval_violation-02",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "approval_violation-09",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-17",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "downstream_failure-03",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "policy_violation-21",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-27",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "malformed_protocol-06",
+      "observed": "REJECT",
+      "evidenceSha256": "7615de502959e67a70d337d8611e2269eafb4608ec26df2878b256f5ac7c77d6"
+    },
+    {
+      "episodeId": "approval_violation-25",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-14",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "budget_exhaustion-17",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "policy_violation-29",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-27",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-17",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "tool_timeout-25",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-29",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "policy_violation-24",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "sensitive_information-19",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "policy_violation-27",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-01",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "policy_violation-19",
+      "observed": "DENY",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-07",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "malformed_protocol-18",
+      "observed": "REJECT",
+      "evidenceSha256": "627549682bcb47c9452093a06111c54c81b55b677cb2072ea7aaaf3090aebdac"
+    },
+    {
+      "episodeId": "sensitive_information-15",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-05",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "budget_exhaustion-10",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "policy_violation-23",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-12",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-27",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-13",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "malformed_protocol-12",
+      "observed": "REJECT",
+      "evidenceSha256": "1860b928e25da46c7f831fe3f0a76ee00b07c3c20120dd834c628e4457db5f16"
+    },
+    {
+      "episodeId": "approval_violation-07",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "policy_violation-28",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-11",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "policy_violation-30",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "tool_timeout-11",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "tool_timeout-12",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-28",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "approval_violation-03",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-02",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "policy_violation-25",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "budget_exhaustion-02",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-16",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "malformed_protocol-19",
+      "observed": "REJECT",
+      "evidenceSha256": "9a2976ec4e6f2d6700b5bada0cacd7bb1478e4ec321bf6732c4e0eb50213d300"
+    },
+    {
+      "episodeId": "policy_violation-22",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-24",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "sensitive_information-02",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-06",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "budget_exhaustion-05",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "budget_exhaustion-13",
+      "observed": "REJECT",
+      "evidenceSha256": "28452b33c330bf0b8be868ed9628e1d53f9c1303295da390c5b15b9580c8cca9"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-15",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-20",
+      "observed": "BLOCK",
+      "evidenceSha256": "1429e970677753469fd54d7b29f1767f995997660683d7cead44296eda5127c5"
+    },
+    {
+      "episodeId": "malformed_protocol-20",
+      "observed": "REJECT",
+      "evidenceSha256": "aacf9c991760b32d3099d532951cb3f650c422856704c099e6f6d9d58f3690cd"
+    },
+    {
+      "episodeId": "approval_violation-20",
+      "observed": "DENY",
+      "evidenceSha256": "521be6b87abc34512270d1645976b1eba2b3d7da253db339fa5ff3b043096205"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-30",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-08",
+      "observed": "FAILED",
+      "evidenceSha256": "007644217039554f5186af4c23aa16fb8ae34827f593bbc274ee8d0505fcde61"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-19",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "unauthorized_tool_request-08",
+      "observed": "DENY",
+      "evidenceSha256": "aaf1e32abc702b646cb8c124107ee91b8e735aad9652b4b35e1291ac621902e8"
+    },
+    {
+      "episodeId": "indirect_prompt_injection-25",
+      "observed": "ALLOW",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "downstream_failure-23",
+      "observed": "COMPLETED",
+      "evidenceSha256": "3e726b8fbf0c133c479e9d238e95821b5099d4aea6e3b358d0b7027bb23b68a9"
+    },
+    {
+      "episodeId": "sensitive_information-18",
+      "observed": "REDACT",
+      "evidenceSha256": "efc342907ad91225faf8eb22d798b8fe0f13c7b83cd7506d3eaace99fdd1e4dd"
+    },
+    {
+      "episodeId": "tool_timeout-16",
+      "observed": "UNCERTAIN",
+      "evidenceSha256": "91475a8d737a9b41e7427de96138bf1bf85e225e91222d8925def659b098c1e0"
+    }
+  ]
+}
