@@ -27,10 +27,14 @@ public class IdentitySecurityConfiguration {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, CredentialService credentials,
-                                            @Value("${aegistrace.bootstrap-token}") String bootstrapToken)
+                                            @Value("${aegistrace.bootstrap-token}") String bootstrapToken,
+                                            @Value("${aegistrace.edge-token:}") String edgeToken)
             throws Exception {
         if (bootstrapToken.length() < 32) {
             throw new IllegalStateException("AEGISTRACE_BOOTSTRAP_TOKEN must contain at least 32 characters");
+        }
+        if (!edgeToken.isEmpty() && edgeToken.length() < 32) {
+            throw new IllegalStateException("AEGISTRACE_EDGE_TOKEN must contain at least 32 characters");
         }
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -52,8 +56,30 @@ public class IdentitySecurityConfiguration {
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, exception) -> response.sendError(401))
                         .accessDeniedHandler((request, response, exception) -> response.sendError(403)))
+                .addFilterBefore(new EdgeFilter(edgeToken), UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(new BearerFilter(credentials, bootstrapToken), UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    private static final class EdgeFilter extends OncePerRequestFilter {
+        private final byte[] expected;
+
+        private EdgeFilter(String token) {
+            this.expected = token.getBytes(StandardCharsets.UTF_8);
+        }
+
+        @Override
+        protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+                throws ServletException, IOException {
+            if (expected.length != 0 && !request.getRequestURI().startsWith("/actuator/health")) {
+                String supplied = request.getHeader("X-AegisTrace-Edge-Token");
+                if (supplied == null || !MessageDigest.isEqual(expected, supplied.getBytes(StandardCharsets.UTF_8))) {
+                    response.sendError(HttpServletResponse.SC_FORBIDDEN);
+                    return;
+                }
+            }
+            chain.doFilter(request, response);
+        }
     }
 
     private static final class BearerFilter extends OncePerRequestFilter {

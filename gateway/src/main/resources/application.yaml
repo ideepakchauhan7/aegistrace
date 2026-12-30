@@ -17,6 +17,7 @@ server:
 
 aegistrace:
   bootstrap-token: ${AEGISTRACE_BOOTSTRAP_TOKEN:}
+  edge-token: ${AEGISTRACE_EDGE_TOKEN:}
   replay:
     url: ${AEGISTRACE_REPLAY_URL:}
     internal-token: ${AEGISTRACE_REPLAY_INTERNAL_TOKEN:}

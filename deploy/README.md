@@ -1,0 +1,19 @@
+# Public demo deployment (Stage 13)
+
+The intended low-traffic demo uses Cloudflare Workers Static Assets for `frontend`, one Azure Container App with the gateway, AI engine, and controlled demo server, and a Supabase PostgreSQL database. Docker Compose remains the self-hosted installation. This deployment has not been published or measured yet.
+
+## Required account details
+
+- An active Azure for Students subscription, its subscription ID, a supported Container Apps region, and remaining credit. Use a Consumption environment; keep the replica minimum at zero and maximum at one. Check actual Azure billing and quotas before publishing.
+- A Supabase project. Copy the **session pooler** host, port, database name, and username from its Connect dialog. Use TLS. The JDBC URL should have the form `jdbc:postgresql://POOLER_HOST:5432/postgres?sslmode=require`. Keep the database password in an Azure Container Apps secret.
+- A Cloudflare Worker named `aegistrace` connected to this repository with `frontend` as root, `npm ci && npm run build` as the build command, and `npx wrangler@4 deploy` as the deploy command. The `frontend/wrangler.jsonc` file uploads the built `dist` assets. Set `API_ORIGIN` to the Azure Container App HTTPS origin and `AEGISTRACE_EDGE_TOKEN` as an encrypted Worker secret with the same random value as the Azure secret. Do not publish the source `frontend` directory as static assets.
+
+Do not commit account credentials, rendered manifests, or tokens. Use different random values of at least 32 characters for the bootstrap, replay, and edge tokens. The Azure manifest template is `deploy/azure/containerapp.yaml.template`; its rendered `containerapp.yaml` is ignored by Git. Replace every `AEGISTRACE_*` placeholder with account-specific values before applying it. The public MCP host must match the Azure ingress hostname. Do not set it to a wildcard.
+
+## Release and verification
+
+Publishing a GitHub release with a version tag triggers `.github/workflows/release.yml` to publish versioned images to GHCR. Make the three packages readable by Azure or configure authenticated registry pull. Deploy the images from the same release tag using the Azure template. The Cloudflare Worker forwards only `/api/*` and `/mcp`; the gateway rejects requests without the shared edge token when `AEGISTRACE_EDGE_TOKEN` is configured.
+
+Verify the Azure health endpoint, then run `python3 benchmarks/guest_smoke.py --base https://aegistrace.ideepakchauhan7.workers.dev` and check all six playground scenarios, tenant isolation, and replay. Check Azure usage, Supabase storage, and Cloudflare Worker requests after deployment. Do not claim production uptime, production throughput, user adoption, or attack prevention metrics from the synthetic Stage 12 tests. Record genuine deployed measurements separately once the service is live.
+
+Free-tier limits can cause cold starts, database pauses, request failures, or credit exhaustion. Keep the Azure replica cap and verify the subscription spending limit before accepting public traffic. Supabase Free may pause after inactivity and has no production availability commitment.

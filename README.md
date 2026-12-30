@@ -16,7 +16,7 @@ AegisTrace is an open-source AI agent security gateway and recorded execution re
 - [x] Stage 10 — Adversarial evaluation and fault injection framework
 - [x] Stage 11 — Public site, guest playground and developer console
 - [x] Stage 12 — Security, integration, end-to-end and performance testing
-- [ ] Stage 13 — Distribution
+- [ ] Stage 13 — Deployment, distribution, documentation and measured public usage (in progress)
 
 ## Prerequisites
 

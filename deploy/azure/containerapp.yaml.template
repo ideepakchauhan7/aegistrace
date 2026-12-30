@@ -1,0 +1,72 @@
+# Substitute the placeholders before deployment. Never commit the rendered file.
+type: Microsoft.App/containerApps
+name: AEGISTRACE_APP_NAME
+location: AEGISTRACE_REGION
+properties:
+  managedEnvironmentId: AEGISTRACE_ENVIRONMENT_ID
+  configuration:
+    activeRevisionsMode: Single
+    ingress:
+      external: true
+      targetPort: 8080
+      transport: http
+      allowInsecure: false
+    secrets:
+      - name: database-password
+        value: AEGISTRACE_DATABASE_PASSWORD
+      - name: bootstrap-token
+        value: AEGISTRACE_BOOTSTRAP_TOKEN_VALUE
+      - name: replay-token
+        value: AEGISTRACE_REPLAY_TOKEN_VALUE
+      - name: edge-token
+        value: AEGISTRACE_EDGE_TOKEN_VALUE
+  template:
+    scale:
+      minReplicas: 0
+      maxReplicas: 1
+    containers:
+      - name: gateway
+        image: ghcr.io/ideepakchauhan7/aegistrace-gateway:AEGISTRACE_VERSION
+        resources:
+          cpu: 1
+          memory: 2Gi
+        env:
+          - name: DATABASE_URL
+            value: AEGISTRACE_JDBC_URL
+          - name: DATABASE_USERNAME
+            value: AEGISTRACE_DATABASE_USERNAME
+          - name: DATABASE_PASSWORD
+            secretRef: database-password
+          - name: AEGISTRACE_BOOTSTRAP_TOKEN
+            secretRef: bootstrap-token
+          - name: AEGISTRACE_REPLAY_INTERNAL_TOKEN
+            secretRef: replay-token
+          - name: AEGISTRACE_EDGE_TOKEN
+            secretRef: edge-token
+          - name: AEGISTRACE_REPLAY_URL
+            value: http://localhost:8000/internal/v1/replays
+          - name: AEGISTRACE_EVALUATION_URL
+            value: http://localhost:8000/internal/v1/evaluations
+          - name: AEGISTRACE_DEMO_ENABLED
+            value: "true"
+          - name: AEGISTRACE_DEMO_DOWNSTREAM_URL
+            value: http://localhost:8081/mcp
+          - name: MCP_DOWNSTREAM_URL
+            value: http://localhost:8081/mcp
+          - name: MCP_DOWNSTREAM_ALLOWED_HOSTS
+            value: localhost
+          - name: MCP_SERVER_ALLOWED_HOSTS
+            value: AEGISTRACE_PUBLIC_MCP_HOST
+      - name: ai-engine
+        image: ghcr.io/ideepakchauhan7/aegistrace-ai-engine:AEGISTRACE_VERSION
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
+        env:
+          - name: AEGISTRACE_REPLAY_INTERNAL_TOKEN
+            secretRef: replay-token
+      - name: demo-mcp-server
+        image: ghcr.io/ideepakchauhan7/aegistrace-demo-mcp-server:AEGISTRACE_VERSION
+        resources:
+          cpu: 0.25
+          memory: 0.5Gi
