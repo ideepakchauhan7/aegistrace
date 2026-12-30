@@ -3,6 +3,7 @@ package io.aegistrace.mcp;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.aegistrace.execution.ExecutionService;
 import io.aegistrace.identity.AuthenticatedActor;
 import io.aegistrace.identity.IdentityAccess;
 import io.aegistrace.policy.PolicyDecision;
@@ -28,6 +29,7 @@ import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
 import io.modelcontextprotocol.modern.server.feature.ToolsFeature;
 import io.modelcontextprotocol.modern.server.feature.ToolsPage;
 import reactor.core.publisher.Flux;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -49,7 +51,8 @@ class DownstreamToolRepositoryTests {
         authenticate("DEVELOPER");
         McpSyncClient client = client(false);
         DownstreamToolRepository repository = new DownstreamToolRepository(client, new IdentityAccess(),
-                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection());
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
+                execution());
 
         ListToolsResult result = client.listTools().list();
         assertThat(repository.list(null, null).tools()).containsExactlyElementsOf(result.tools());
@@ -70,7 +73,8 @@ class DownstreamToolRepositoryTests {
     void hidesDownstreamExceptionDetailsFromToolResult() {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
-                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection());
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
+                execution());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -87,7 +91,8 @@ class DownstreamToolRepositoryTests {
     void auditorCannotExecuteDownstreamTool() {
         authenticate("AUDITOR");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(false), new IdentityAccess(),
-                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection());
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
+                execution());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         assertThatThrownBy(() -> proxied.handler().call(null,
@@ -100,7 +105,7 @@ class DownstreamToolRepositoryTests {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.DENY, 2, "blocked", "Denied by policy", null),
-                protection());
+                protection(), execution());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -117,7 +122,8 @@ class DownstreamToolRepositoryTests {
     void blocksSensitiveArgumentsBeforeDownstreamCall() {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
-                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection());
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
+                execution());
 
         @SuppressWarnings("unchecked")
         McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
@@ -139,7 +145,7 @@ class DownstreamToolRepositoryTests {
                 .build();
         DownstreamToolRepository repository = new DownstreamToolRepository(client(false, downstream),
                 new IdentityAccess(), (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null),
-                protection());
+                protection(), execution());
 
         @SuppressWarnings("unchecked")
         McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
@@ -154,6 +160,24 @@ class DownstreamToolRepositoryTests {
 
     private static SensitiveDataProtection protection() {
         return new SensitiveDataProtection("test-bootstrap-token-at-least-32-characters", "");
+    }
+
+    private static ExecutionService execution() {
+        return new ExecutionService(null, null, null) {
+            @Override
+            public Reservation reserve(AuthenticatedActor actor, Object runValue, Integer policyMaxCalls,
+                                       Map<String, Object> arguments) {
+                return new Reservation(UUID.randomUUID(), Duration.ofSeconds(5));
+            }
+
+            @Override
+            public boolean responseTooLarge(CallToolResult result) {
+                return false;
+            }
+
+            @Override
+            public void release(UUID reservationId) { }
+        };
     }
 
     private static void authenticate(String role) {

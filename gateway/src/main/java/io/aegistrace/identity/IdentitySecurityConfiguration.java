@@ -38,6 +38,7 @@ public class IdentitySecurityConfiguration {
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/api/v1/status").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/tenants").hasAuthority("PLATFORM_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAuthority("WORKSPACE_MEMBER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/runs").hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers("/api/v1/**").hasAuthority("TENANT_ADMIN")
                         .requestMatchers("/mcp").hasAuthority("WORKSPACE_MEMBER")
                         .anyRequest().denyAll())

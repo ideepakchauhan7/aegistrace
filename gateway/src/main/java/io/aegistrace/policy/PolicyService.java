@@ -188,16 +188,12 @@ public class PolicyService implements PolicyEvaluator {
         if (matched == null) {
             return new PolicyDecision(Effect.DENY, version, null, "No matching rule", null);
         }
-        if (matched.maxCallsPerRun() != null) {
-            return new PolicyDecision(Effect.DENY, version, matched.id(),
-                    "Run budget enforcement is not available", matched.maxCallsPerRun());
-        }
         String reason = switch (matched.effect()) {
             case ALLOW -> "Allowed by policy";
             case DENY -> "Denied by policy";
             case REQUIRE_APPROVAL -> "Human approval required";
         };
-        return new PolicyDecision(matched.effect(), version, matched.id(), reason, null);
+        return new PolicyDecision(matched.effect(), version, matched.id(), reason, matched.maxCallsPerRun());
     }
 
     private boolean matches(Rule rule, AuthenticatedActor actor, String toolName, Map<String, Object> arguments) {

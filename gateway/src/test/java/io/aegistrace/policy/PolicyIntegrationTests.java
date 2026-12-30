@@ -120,8 +120,8 @@ class PolicyIntegrationTests {
                     effect: ALLOW
                     tools: [read_status]
                     maxCallsPerRun: 3
-                """, developer, "read_status", Map.of()).reason())
-                .isEqualTo("Run budget enforcement is not available");
+                """, developer, "read_status", Map.of()).maxCallsPerRun())
+                .isEqualTo(3);
 
         JsonNode simulated = json.readTree(mvc.perform(post("/api/v1/policies/test")
                         .header("Authorization", "Bearer " + adminToken).contentType(MediaType.APPLICATION_JSON)

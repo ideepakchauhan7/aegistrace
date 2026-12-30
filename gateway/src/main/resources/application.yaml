@@ -18,6 +18,15 @@ aegistrace:
   bootstrap-token: ${AEGISTRACE_BOOTSTRAP_TOKEN:}
   sensitive-data:
     identifiers: ${AEGISTRACE_SENSITIVE_IDENTIFIERS:}
+  execution:
+    max-calls-per-minute: ${AEGISTRACE_MAX_CALLS_PER_MINUTE:60}
+    max-concurrent-calls: ${AEGISTRACE_MAX_CONCURRENT_CALLS:4}
+    max-active-runs: ${AEGISTRACE_MAX_ACTIVE_RUNS:10}
+    max-calls-per-run: ${AEGISTRACE_MAX_CALLS_PER_RUN:100}
+    max-run-duration: ${AEGISTRACE_MAX_RUN_DURATION:15m}
+    max-call-duration: ${AEGISTRACE_MAX_CALL_DURATION:10s}
+    max-argument-bytes: ${AEGISTRACE_MAX_ARGUMENT_BYTES:65536}
+    max-response-bytes: ${AEGISTRACE_MAX_RESPONSE_BYTES:1048576}
   mcp:
     downstream:
       url: ${MCP_DOWNSTREAM_URL:http://localhost:8081/mcp}

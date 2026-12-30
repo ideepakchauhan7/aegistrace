@@ -1,5 +1,6 @@
 package io.aegistrace.mcp;
 
+import io.aegistrace.execution.ExecutionService;
 import io.aegistrace.identity.IdentityAccess;
 import io.aegistrace.policy.PolicyEvaluator;
 import io.aegistrace.sensitive.SensitiveDataProtection;
@@ -44,8 +45,9 @@ public class McpProxyConfiguration {
 
     @Bean
     DownstreamToolRepository downstreamToolRepository(McpSyncClient client, IdentityAccess access,
-                                                       PolicyEvaluator policies, SensitiveDataProtection sensitiveData) {
-        return new DownstreamToolRepository(client, access, policies, sensitiveData);
+                                                       PolicyEvaluator policies, SensitiveDataProtection sensitiveData,
+                                                       ExecutionService execution) {
+        return new DownstreamToolRepository(client, access, policies, sensitiveData, execution);
     }
 
     @Bean

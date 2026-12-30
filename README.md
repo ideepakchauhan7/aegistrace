@@ -9,7 +9,8 @@ AegisTrace is an open-source AI agent security gateway and deterministic executi
 - [x] Stage 3 — Tenant and workspace identity, scoped credentials, and authorization
 - [x] Stage 4 — Declarative policy engine and immutable policy versions
 - [x] Stage 5 — Sensitive argument blocking and response redaction
-- [ ] Stages 6–13 — Budgets, approvals, ledger, replay, evaluation, UI, testing and distribution
+- [x] Stage 6 — Rate, concurrency, and execution budgets
+- [ ] Stages 7–13 — Approvals, ledger, replay, evaluation, UI, testing and distribution
 
 ## Prerequisites
 
@@ -51,6 +52,8 @@ Rules may use `effect: DENY` or `REQUIRE_APPROVAL`, `agents: [<agent-principal-u
 
 After a policy allows a tool call, the gateway blocks arguments containing email addresses, credential fields or assignments, bearer/basic tokens, supported API-key formats, or configured identifier literals. It never rewrites arguments before execution. Text and structured downstream results are redacted; binary or other uninspectable result content is blocked. Configure comma-separated identifier literals of 4–128 characters with `AEGISTRACE_SENSITIVE_IDENTIFIERS` in the local `.env`. Email and identifier redaction tokens are stable within a tenant while the bootstrap secret remains unchanged. Response metadata is omitted because it cannot be safely inspected in this stage.
 
+Every tool call is limited per authenticated principal to 60 calls in a 60-second window, four concurrent calls, 65,536 JSON argument bytes, 1,048,576 sanitized response bytes, and a 10-second downstream call duration by default. Set the corresponding `AEGISTRACE_MAX_*` values in `.env` to change these limits. Administrators and developers can create a scoped, expiring run with `POST /api/v1/runs`; put its returned UUID in the MCP `tools/call` `_meta` field `aegistrace/runId`. Runs default to 100 calls, 15 minutes, and at most 10 active runs per principal. An allow policy with `maxCallsPerRun` requires a run ID; its effective call cap is the lower of the policy and configured run limits. Calls consume rate and run budgets when dispatched, including downstream failures. PostgreSQL transactions serialize reservations, and a short lease recovers concurrency slots after a gateway crash. Calls without a run ID still receive the per-principal limits.
+
 To run only PostgreSQL and start the application on the host, use `docker compose up -d postgres`, then export the values in `.env` to your shell (`set -a; . ./.env; set +a`) and run `DATABASE_URL="jdbc:postgresql://localhost:${POSTGRES_PORT:-5432}/${POSTGRES_DB}" DATABASE_USERNAME="$POSTGRES_USER" DATABASE_PASSWORD="$POSTGRES_PASSWORD" mvn -pl gateway spring-boot:run`.
 
 ## Verify
@@ -59,7 +62,7 @@ To run only PostgreSQL and start the application on the host, use `docker compos
 mvn -pl gateway verify
 ```
 
-The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, and sensitive data protection.
+The tests verify Spring Modulith module boundaries, the status API, Flyway migrations, PostgreSQL integration, downstream tool proxying, tenant isolation, role restrictions, credential revocation, policy decisions, immutable policy history, sensitive data protection, and execution limits.
 
 ## Security and scope
 
