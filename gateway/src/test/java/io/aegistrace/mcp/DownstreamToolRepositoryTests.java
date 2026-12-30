@@ -7,6 +7,7 @@ import io.aegistrace.execution.ExecutionService;
 import io.aegistrace.approval.ApprovalService;
 import io.aegistrace.identity.AuthenticatedActor;
 import io.aegistrace.identity.IdentityAccess;
+import io.aegistrace.ledger.LedgerService;
 import io.aegistrace.policy.PolicyDecision;
 import io.aegistrace.policy.PolicyDefinition.Effect;
 import io.aegistrace.sensitive.SensitiveDataProtection;
@@ -55,7 +56,7 @@ class DownstreamToolRepositoryTests {
         McpSyncClient client = client(false);
         DownstreamToolRepository repository = new DownstreamToolRepository(client, new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
-                execution(), null);
+                execution(), null, ledger());
 
         ListToolsResult result = client.listTools().list();
         assertThat(repository.list(null, null).tools()).containsExactlyElementsOf(result.tools());
@@ -77,7 +78,7 @@ class DownstreamToolRepositoryTests {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
-                execution(), null);
+                execution(), null, ledger());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -95,7 +96,7 @@ class DownstreamToolRepositoryTests {
         authenticate("AUDITOR");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(false), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
-                execution(), null);
+                execution(), null, ledger());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         assertThatThrownBy(() -> proxied.handler().call(null,
@@ -108,7 +109,7 @@ class DownstreamToolRepositoryTests {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.DENY, 2, "blocked", "Denied by policy", null),
-                protection(), execution(), null);
+                protection(), execution(), null, ledger());
         McpSyncTool proxied = repository.find(null, "read_status");
 
         @SuppressWarnings("unchecked")
@@ -139,7 +140,7 @@ class DownstreamToolRepositoryTests {
         };
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.REQUIRE_APPROVAL, 2, "approval", "Review", null),
-                protection(), execution(), approvals);
+                protection(), execution(), approvals, ledger());
 
         @SuppressWarnings("unchecked")
         McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
@@ -174,7 +175,7 @@ class DownstreamToolRepositoryTests {
         };
         DownstreamToolRepository repository = new DownstreamToolRepository(client(false), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.REQUIRE_APPROVAL, 2, "approval", "Review", null),
-                protection(), execution(), approvals);
+                protection(), execution(), approvals, ledger());
         CallToolRequest request = CallToolRequest.builder("read_status").arguments(Map.of())
                 .meta(Map.of("aegistrace/approvalId", approvalId.toString())).build();
         McpSyncTool proxied = repository.find(null, "read_status");
@@ -192,11 +193,72 @@ class DownstreamToolRepositoryTests {
     }
 
     @Test
+    void persistsIntentBeforeForwardingAndMarksTransportFailureUncertain() {
+        authenticate("DEVELOPER");
+        List<String> recorded = new java.util.ArrayList<>();
+        LedgerService audit = new LedgerService(null, new com.fasterxml.jackson.databind.ObjectMapper(), protection()) {
+            @Override
+            public void authorization(AuthenticatedActor actor, UUID actionId, String tool, PolicyDecision decision) {
+                recorded.add("AUTHORIZATION");
+            }
+
+            @Override
+            public void intent(AuthenticatedActor actor, UUID actionId, String tool, Map<String, Object> arguments,
+                               Object runValue, UUID approvalId, PolicyDecision decision) {
+                recorded.add("TOOL_INTENT");
+            }
+
+            @Override
+            public void outcome(AuthenticatedActor actor, UUID actionId, Outcome status, CallToolResult response,
+                                String errorCode, long latencyMillis) {
+                recorded.add(status.name());
+            }
+        };
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null),
+                protection(), execution(), null, audit);
+
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
+                .find(null, "read_status").handler().call(null,
+                        CallToolRequest.builder("read_status").arguments(Map.of()).build());
+
+        assertThat(((CallToolResult) response.result()).isError()).isTrue();
+        assertThat(recorded).containsExactly("AUTHORIZATION", "TOOL_INTENT", "UNCERTAIN");
+    }
+
+    @Test
+    void ledgerFailurePreventsDownstreamDispatch() {
+        authenticate("DEVELOPER");
+        LedgerService audit = new LedgerService(null, new com.fasterxml.jackson.databind.ObjectMapper(), protection()) {
+            @Override
+            public void authorization(AuthenticatedActor actor, UUID actionId, String tool, PolicyDecision decision) { }
+
+            @Override
+            public void intent(AuthenticatedActor actor, UUID actionId, String tool, Map<String, Object> arguments,
+                               Object runValue, UUID approvalId, PolicyDecision decision) {
+                throw new IllegalStateException("database unavailable");
+            }
+        };
+        DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
+                (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null),
+                protection(), execution(), null, audit);
+
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
+                .find(null, "read_status").handler().call(null,
+                        CallToolRequest.builder("read_status").arguments(Map.of()).build());
+
+        assertThat(((CallToolResult) response.result()).content().toString())
+                .contains("Audit ledger unavailable").doesNotContain("Downstream MCP tool call failed");
+    }
+
+    @Test
     void blocksSensitiveArgumentsBeforeDownstreamCall() {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),
                 (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null), protection(),
-                execution(), null);
+                execution(), null, ledger());
 
         @SuppressWarnings("unchecked")
         McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
@@ -218,7 +280,7 @@ class DownstreamToolRepositoryTests {
                 .build();
         DownstreamToolRepository repository = new DownstreamToolRepository(client(false, downstream),
                 new IdentityAccess(), (actor, tool, args) -> new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null),
-                protection(), execution(), null);
+                protection(), execution(), null, ledger());
 
         @SuppressWarnings("unchecked")
         McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) repository
@@ -235,8 +297,26 @@ class DownstreamToolRepositoryTests {
         return new SensitiveDataProtection("test-bootstrap-token-at-least-32-characters", "");
     }
 
+    private static LedgerService ledger() {
+        return new LedgerService(null, new com.fasterxml.jackson.databind.ObjectMapper(), protection()) {
+            @Override
+            public void authorization(AuthenticatedActor actor, UUID actionId, String tool, PolicyDecision decision) { }
+
+            @Override
+            public void rejected(AuthenticatedActor actor, UUID actionId, String code) { }
+
+            @Override
+            public void intent(AuthenticatedActor actor, UUID actionId, String tool, Map<String, Object> arguments,
+                               Object runValue, UUID approvalId, PolicyDecision decision) { }
+
+            @Override
+            public void outcome(AuthenticatedActor actor, UUID actionId, Outcome status, CallToolResult response,
+                                String errorCode, long latencyMillis) { }
+        };
+    }
+
     private static ExecutionService execution() {
-        return new ExecutionService(null, null, null) {
+        return new ExecutionService(null, null, null, null) {
             @Override
             public Reservation reserve(AuthenticatedActor actor, Object runValue, Integer policyMaxCalls,
                                        Map<String, Object> arguments) {

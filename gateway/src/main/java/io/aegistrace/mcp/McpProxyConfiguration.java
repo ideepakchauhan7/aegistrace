@@ -3,6 +3,7 @@ package io.aegistrace.mcp;
 import io.aegistrace.approval.ApprovalService;
 import io.aegistrace.execution.ExecutionService;
 import io.aegistrace.identity.IdentityAccess;
+import io.aegistrace.ledger.LedgerService;
 import io.aegistrace.policy.PolicyEvaluator;
 import io.aegistrace.sensitive.SensitiveDataProtection;
 import io.modelcontextprotocol.modern.McpSchema.Implementation;
@@ -47,8 +48,9 @@ public class McpProxyConfiguration {
     @Bean
     DownstreamToolRepository downstreamToolRepository(McpSyncClient client, IdentityAccess access,
                                                        PolicyEvaluator policies, SensitiveDataProtection sensitiveData,
-                                                       ExecutionService execution, ApprovalService approvals) {
-        return new DownstreamToolRepository(client, access, policies, sensitiveData, execution, approvals);
+                                                       ExecutionService execution, ApprovalService approvals,
+                                                       LedgerService ledger) {
+        return new DownstreamToolRepository(client, access, policies, sensitiveData, execution, approvals, ledger);
     }
 
     @Bean

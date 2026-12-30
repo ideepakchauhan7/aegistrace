@@ -64,6 +64,13 @@ public class SensitiveDataProtection {
         }
     }
 
+    public String protectText(String text, UUID tenantId) {
+        if (tenantId == null) {
+            throw new IllegalArgumentException("Tenant is required");
+        }
+        return redact(text, tenantId);
+    }
+
     public CallToolResult protectResult(CallToolResult result, UUID tenantId) {
         try {
             if (result == null || tenantId == null) {

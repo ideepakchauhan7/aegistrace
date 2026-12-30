@@ -3,6 +3,7 @@ package io.aegistrace.execution;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.aegistrace.identity.AuthenticatedActor;
+import io.aegistrace.ledger.LedgerService;
 import io.modelcontextprotocol.modern.McpSchema.CallToolResult;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -21,11 +22,14 @@ public class ExecutionService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper json;
     private final ExecutionProperties limits;
+    private final LedgerService ledger;
 
-    public ExecutionService(JdbcTemplate jdbc, ObjectMapper json, ExecutionProperties limits) {
+    public ExecutionService(JdbcTemplate jdbc, ObjectMapper json, ExecutionProperties limits,
+                            LedgerService ledger) {
         this.jdbc = jdbc;
         this.json = json;
         this.limits = limits;
+        this.ledger = ledger;
     }
 
     @Transactional
@@ -54,6 +58,7 @@ public class ExecutionService {
                 VALUES (?, ?, ?, ?, ?, ?)
                 """, id, actor.tenantId(), actor.workspaceId(), actor.principalId(),
                 Timestamp.from(now), Timestamp.from(expiresAt));
+        ledger.runStarted(actor, id, expiresAt, limits.maxCallsPerRun());
         return new RunInfo(id, expiresAt, limits.maxCallsPerRun());
     }
 

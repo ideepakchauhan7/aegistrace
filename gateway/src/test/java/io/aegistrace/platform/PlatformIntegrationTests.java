@@ -60,7 +60,7 @@ class PlatformIntegrationTests {
             assertThat(connection.getCatalog()).isEqualTo(POSTGRES.getDatabaseName());
         }
         assertThat(jdbcTemplate.queryForObject(
-                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE", Integer.class)).isEqualTo(5);
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE", Integer.class)).isEqualTo(6);
         assertThat(jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name = 'aegistrace'", Integer.class))
                 .isEqualTo(1);
