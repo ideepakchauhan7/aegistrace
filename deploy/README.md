@@ -14,6 +14,26 @@ Do not commit account credentials, rendered manifests, or tokens. Use different 
 
 Publishing a GitHub release with a version tag triggers `.github/workflows/release.yml` to publish versioned images to GHCR. Make the three packages readable by Azure or configure authenticated registry pull. Deploy the images from the same release tag using the Azure template. The Cloudflare Worker forwards only `/api/*` and `/mcp`; the gateway rejects requests without the shared edge token when `AEGISTRACE_EDGE_TOKEN` is configured.
 
+For the Central India demo, open Azure Cloud Shell (Bash) and run:
+
+```bash
+az account set --subscription eb5c5a9c-5cb8-4548-bb7c-a64e5f6a78de
+git clone https://github.com/ideepakchauhan7/aegistrace.git
+cd aegistrace
+python3 deploy/azure/render.py \
+  --db-host aws-1-eu-west-1.pooler.supabase.com \
+  --db-user postgres.rcdhyjkujnhffeximpau
+az containerapp create \
+  --resource-group aegistrace-demo \
+  --name aegistrace-demo \
+  --environment aegistrace-demo-env \
+  --yaml deploy/azure/containerapp.yaml \
+  --query properties.configuration.ingress.fqdn \
+  --output tsv
+```
+
+The renderer looks up the existing Container Apps environment, prompts for the Supabase database password without echoing it, and creates a manifest and two token files with owner-only permissions. It refuses to overwrite them. Keep the token files private. In Cloudflare Worker settings, set `API_ORIGIN` to `https://` followed by the reported Azure FQDN, and set `AEGISTRACE_EDGE_TOKEN` as an encrypted secret with the exact contents of `deploy/azure/edge-token.txt`. After checking the deployment, remove the local manifest and token files from Cloud Shell.
+
 Verify the Azure health endpoint, then run `python3 benchmarks/guest_smoke.py --base https://aegistrace.ideepakchauhan7.workers.dev` and check all six playground scenarios, tenant isolation, and replay. Check Azure usage, Supabase storage, and Cloudflare Worker requests after deployment. Do not claim production uptime, production throughput, user adoption, or attack prevention metrics from the synthetic Stage 12 tests. Record genuine deployed measurements separately once the service is live.
 
 Free-tier limits can cause cold starts, database pauses, request failures, or credit exhaustion. Keep the Azure replica cap and verify the subscription spending limit before accepting public traffic. Supabase Free may pause after inactivity and has no production availability commitment.
