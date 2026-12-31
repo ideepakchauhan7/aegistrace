@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/public/favicon.svg" alt="AegisTrace logo" width="96">
+  <img src="./frontend/public/favicon.svg" alt="AegisTrace logo" width="96">
 </p>
 
 <h1 align="center">AegisTrace</h1>
@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/aegistrace-flow.svg" alt="Agent requests pass through AegisTrace policy checks before reaching tools. Decisions are recorded for review and replay." width="100%">
+  <img src="./docs/images/aegistrace-flow.svg" alt="Agent requests pass through AegisTrace policy checks before reaching tools. Decisions are recorded for review and replay." width="100%">
 </p>
 
 AegisTrace is an open-source security gateway for AI agents and MCP tools. It enforces policy before tools run, protects sensitive data, routes risky actions for approval, and records evidence for review.

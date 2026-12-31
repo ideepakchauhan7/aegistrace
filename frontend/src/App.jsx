@@ -3,7 +3,53 @@ import Playground from './Playground.jsx'
 
 const GITHUB = 'https://github.com/ideepakchauhan7/aegistrace'
 const nav = [['home', 'Overview'], ['playground', 'Live demo'], ['architecture', 'Architecture'], ['docs', 'Docs'], ['benchmarks', 'Benchmarks'], ['console', 'Console']]
-function Card({ children, className = '' }) { return <div className={'card ' + className}>{children}</div> }
+const docGroups = [
+  {
+    title: 'GET STARTED',
+    topics: [
+      { title: 'Overview', target: 'docs-overview' },
+      { title: 'Quickstart', target: 'docs-quickstart' },
+      { title: 'Create a workspace', target: 'docs-step-tenant' },
+    ],
+  },
+  {
+    title: 'KEEP TOOLS SAFE',
+    topics: [
+      { title: 'Identity and access', target: 'docs-security' },
+      { title: 'Rules and approvals', target: 'docs-security' },
+      { title: 'Private data', target: 'docs-security' },
+    ],
+  },
+  {
+    title: 'REVIEW ACTIVITY',
+    topics: [
+      { title: 'Activity log', target: 'docs-evidence' },
+      { title: 'Replay a past run', target: 'docs-evidence' },
+      { title: 'Test behavior', target: 'docs-evidence' },
+    ],
+  },
+]
+const docsTabs = {
+  start: {
+    title: 'Start with a local workspace',
+    description: 'Run AegisTrace on your computer, then create a workspace for your agents.',
+    command: 'docker compose up --build',
+    target: 'docs-quickstart',
+  },
+  protect: {
+    title: 'Check requests before tools run',
+    description: 'AegisTrace checks who is calling and what they are allowed to do.',
+    command: 'Agent → AegisTrace checks rules → Tool',
+    target: 'docs-security',
+  },
+  review: {
+    title: 'See what happened later',
+    description: 'Review saved activity or replay it without calling a tool again.',
+    command: 'Tool result → Activity log → Offline replay',
+    target: 'docs-evidence',
+  },
+}
+function Card({ children, className = '', id }) { return <div id={id} className={'card ' + className}>{children}</div> }
 function Label({ children }) { return <span className="eyebrow">{children}</span> }
 function Code({ children }) { return <pre className="code">{children}</pre> }
 
@@ -23,8 +69,21 @@ export default function App() {
   const [credentialId, setCredentialId] = useState('')
   const [evaluationInput, setEvaluationInput] = useState('')
   const [downstreamUrl, setDownstreamUrl] = useState('')
+  const [docsSearch, setDocsSearch] = useState('')
+  const [docsTab, setDocsTab] = useState('start')
+  const [activeDocTarget, setActiveDocTarget] = useState('docs-overview')
+  const searchText = docsSearch.trim().toLowerCase()
+  const visibleDocGroups = docGroups
+    .map(group => ({ ...group, topics: group.topics.filter(topic =>
+      `${group.title} ${topic.title}`.toLowerCase().includes(searchText)) }))
+    .filter(group => group.topics.length > 0)
+  const activeDocsTab = docsTabs[docsTab]
 
   function go(next) { location.hash = next; setPage(next); setMenuOpen(false); window.scrollTo(0, 0) }
+  function goToDocsTarget(target) {
+    setActiveDocTarget(target)
+    document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' })
+  }
   async function call(path, options = {}, credential = token) {
     setBusy(true)
     try {
@@ -88,7 +147,7 @@ export default function App() {
     if (result.status === 200) setWorkspace(result.body)
   }
 
-  return <div className="app">
+  return <div className={'app' + (page === 'docs' ? ' docs-active' : '')}>
     <header className="topbar">
       <button className="brand" onClick={() => go('home')} aria-label="AegisTrace home"><span className="brandmark"><span /></span><span>AegisTrace</span></button>
       <button className="menu-toggle" aria-expanded={menuOpen} aria-controls="primary-nav" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)}><span /><span /><span /></button>
@@ -103,8 +162,107 @@ export default function App() {
         <section className="section dark-band"><div><Label>OPEN SOURCE INFRASTRUCTURE</Label><h2>Built for a real integration path.</h2><p>Java owns the gateway and authorization boundary. Python handles offline replay and evaluation. PostgreSQL holds the execution record.</p></div><button className="secondary" onClick={() => go('architecture')}>Explore architecture →</button></section>
       </>}
       {page === 'playground' && <Playground busy={busy} startGuest={startGuest} scenario={scenario} />}
-      {page === 'architecture' && <section className="section page"><Label>SYSTEM DESIGN</Label><h1>One boundary. Clear ownership.</h1><p className="intro">The gateway mediates agent tool traffic. The replay service works only with recorded events.</p><div className="architecture"><Card><small>01 / ENTRY</small><h3>Agent + MCP client</h3><p>Calls enter with scoped credentials.</p></Card><span>→</span><Card><small>02 / CONTROL</small><h3>Java gateway</h3><p>Identity, policy, budgets, approvals, redaction, ledger.</p></Card><span>→</span><Card><small>03 / EXECUTION</small><h3>Controlled MCP server</h3><p>Only authorized calls reach downstream tools.</p></Card></div><div className="grid two"><Card><small>04 / RECORD</small><h3>PostgreSQL ledger</h3><p>Canonical events and SHA-256 chain expose tampering within the trust boundary.</p></Card><Card><small>05 / ANALYZE</small><h3>Python replay + evaluation</h3><p>Recorded events and submitted observations produce reproducible analysis without tool side effects.</p></Card></div></section>}
-      {page === 'docs' && <section className="section page"><Label>DEVELOPER DOCS</Label><h1>Get a local gateway running.</h1><p className="intro">Start the stack, create a tenant, publish an allow rule, and call the controlled demo tool.</p><div className="steps"><Card><small>01 / START</small><h3>Configure and run</h3><Code>{'cp .env.example .env\n# Set a database password and two distinct 32+ character tokens\ndocker compose up --build'}</Code></Card><Card><small>02 / PROVISION</small><h3>Create a tenant</h3><Code>{'curl -X POST http://localhost:8080/api/v1/tenants \\\n  -H "Authorization: Bearer $AEGISTRACE_BOOTSTRAP_TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"slug":"demo","name":"Demo","adminName":"Admin"}\''}</Code><p>Save the returned administrator credential securely. It is shown once.</p></Card><Card><small>03 / POLICY</small><h3>Allow the demo tool</h3><Code>{policy}</Code><p>Publish this YAML to <code>POST /api/v1/policies/workspaces/{'{workspaceId}'}/versions</code>.</p></Card></div><a className="text-button" href={GITHUB + '#readme'} target="_blank" rel="noreferrer">Full API guide on GitHub ↗</a></section>}
+      {page === 'architecture' && <section className="hero architecture-page">
+        <div className="architecture-page-heading"><Label>ARCHITECTURE</Label><h1>How AegisTrace Works</h1></div>
+        <div className="architecture-diagram" role="group" aria-label="AI agent requests pass through the AegisTrace gateway to an authorized tool. Decisions are recorded for offline review and replay.">
+          <article className="architecture-actor architecture-agent">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3m-4 1h8a3 3 0 0 1 3 3v7H5v-7a3 3 0 0 1 3-3Z" /><path d="M9 11h.01M15 11h.01M9 17v2m6-2v2M5 13H3m18 0h-2" /></svg>
+            <div><strong>AI Agent</strong><p>Requests a tool action</p></div>
+          </article>
+          <span className="architecture-arrow architecture-agent-arrow" aria-hidden="true" />
+          <article className="architecture-gateway">
+            <h2>AegisTrace Gateway</h2>
+            <p>Identity · Policy · Approval</p>
+            <p>Data Protection · Budgets</p>
+            <span>Allow only what meets the rules</span>
+          </article>
+          <span className="architecture-arrow architecture-tool-arrow" aria-hidden="true" />
+          <article className="architecture-actor architecture-tool">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a5 5 0 0 0-6.4 6.4L3 18l3 3 5.3-5.3a5 5 0 0 0 6.4-6.4L14 13l-3-3 3.7-3.7Z" /></svg>
+            <div><strong>Authorized Tool</strong><p>Runs only if allowed</p></div>
+          </article>
+          <span className="architecture-arrow architecture-record-arrow" aria-hidden="true" />
+          <div className="architecture-evidence-flow">
+            <article className="architecture-evidence">
+              <h2>Recorded Evidence</h2>
+              <p>Inspect · Verify · Replay offline</p>
+            </article>
+            <span className="architecture-arrow architecture-ledger-arrow" aria-hidden="true" />
+            <article className="architecture-actor architecture-ledger">
+              <div><strong>Ledger + Offline Replay</strong><p>PostgreSQL · Python · no live calls</p></div>
+            </article>
+          </div>
+        </div>
+      </section>}
+      {page === 'docs' && <div className="docs-shell">
+        <aside className="docs-sidebar" aria-label="Documentation navigation">
+          <label className="docs-search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 5 5" /></svg>
+            <input type="search" value={docsSearch} onChange={event => setDocsSearch(event.target.value)} placeholder="Filter docs" aria-label="Filter documentation links" />
+          </label>
+          <nav>
+            {visibleDocGroups.map(group => <div className="docs-sidebar-group" key={group.title}>
+              <small>{group.title}</small>
+              {group.topics.map(topic => <button className={activeDocTarget === topic.target ? 'active' : ''} aria-current={activeDocTarget === topic.target ? 'location' : undefined} key={topic.title} onClick={() => goToDocsTarget(topic.target)}>{topic.title}</button>)}
+            </div>)}
+            {visibleDocGroups.length === 0 && <p className="docs-sidebar-empty">No matching pages.</p>}
+            <div className="docs-sidebar-group"><small>DEVELOPER TOOLS</small><a href={GITHUB + '#readme'} target="_blank" rel="noreferrer">API guide ↗</a></div>
+          </nav>
+        </aside>
+
+        <div className="docs-main">
+          <header className="docs-intro" id="docs-overview">
+            <Label>AEGISTRACE DOCS</Label>
+            <h1>AegisTrace Developer Docs</h1>
+            <p>Learn how to start AegisTrace, keep tools safe, and review what happened.</p>
+            <button className="primary docs-get-started" onClick={() => goToDocsTarget('docs-quickstart')}>Get started</button>
+          </header>
+
+          <section className="docs-primitives">
+            <h2>What do you want to do?</h2>
+            <div className="docs-tabs" role="tablist" aria-label="Documentation topics">
+              <button role="tab" aria-selected={docsTab === 'start'} onClick={() => setDocsTab('start')}>Get started</button>
+              <button role="tab" aria-selected={docsTab === 'protect'} onClick={() => setDocsTab('protect')}>Keep tools safe</button>
+              <button role="tab" aria-selected={docsTab === 'review'} onClick={() => setDocsTab('review')}>Review activity</button>
+            </div>
+            <div className="docs-tabpanel" role="tabpanel">
+              <span>{docsTab === 'start' ? 'QUICKSTART' : docsTab === 'protect' ? 'TOOL SAFETY' : 'ACTIVITY'}</span>
+              <h3>{activeDocsTab.title}</h3>
+              <p>{activeDocsTab.description}</p>
+              <Code>{activeDocsTab.command}</Code>
+              <button className="docs-panel-link" onClick={() => goToDocsTarget(activeDocsTab.target)}>Read this guide <span>→</span></button>
+            </div>
+          </section>
+
+          <section className="docs-detail" id="docs-quickstart">
+            <div className="docs-section-heading"><div><Label>QUICKSTART</Label><h2>Start in three steps.</h2></div></div>
+            <div className="docs-steps">
+              <Card id="docs-step-run"><small>01 / START</small><h3>Start AegisTrace</h3><p>Copy the settings file, add the required secrets, then start the services.</p><Code>{'cp .env.example .env\n# Add the required secrets\ndocker compose up --build'}</Code></Card>
+              <Card id="docs-step-tenant"><small>02 / WORKSPACE</small><h3>Create a workspace</h3><p>Create your workspace. Save the administrator token from the response.</p><Code>{'curl -X POST http://localhost:8080/api/v1/tenants \\\n  -H "Authorization: Bearer $AEGISTRACE_BOOTSTRAP_TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"slug":"demo","name":"Demo","adminName":"Admin"}\''}</Code></Card>
+              <Card id="docs-step-policy"><small>03 / ALLOW A TOOL</small><h3>Publish a rule</h3><p>Use this example rule to allow the demo status tool.</p><Code>{policy}</Code><p>Send it to <code>POST /api/v1/policies/workspaces/{'{workspaceId}'}/versions</code>.</p></Card>
+            </div>
+          </section>
+
+          <section className="docs-detail" id="docs-security">
+            <div className="docs-section-heading"><div><Label>KEEP TOOLS SAFE</Label><h2>Simple rules, before tools run.</h2></div></div>
+            <div className="grid three docs-detail-grid">
+              <Card><h3>Know who is asking</h3><p>Give each agent or person a workspace role. AegisTrace checks it before a tool call.</p></Card>
+              <Card><h3>Choose what is allowed</h3><p>Write rules for which tools each role can use. Send sensitive actions for approval.</p></Card>
+              <Card><h3>Protect private data</h3><p>Block unsafe inputs and remove sensitive values from tool responses.</p></Card>
+            </div>
+          </section>
+
+          <section className="docs-detail" id="docs-evidence">
+            <div className="docs-section-heading"><div><Label>REVIEW ACTIVITY</Label><h2>See what happened.</h2></div></div>
+            <div className="grid three docs-detail-grid">
+              <Card><h3>Activity log</h3><p>See which tool was requested and whether it was allowed, blocked, or changed.</p></Card>
+              <Card><h3>Replay a past run</h3><p>Review saved events later. Replay does not call the tools again.</p></Card>
+              <Card><h3>Test your setup</h3><p>Compare what happened with what your rules should allow or block.</p></Card>
+            </div>
+          </section>
+          <a className="docs-api-link" href={GITHUB + '#readme'} target="_blank" rel="noreferrer">Need the full API guide? View it on GitHub ↗</a>
+        </div>
+      </div>}
       {page === 'benchmarks' && <section className="section page"><Label>BENCHMARKS & EVIDENCE</Label><h1>Measurements need provenance.</h1><p className="intro">These results came from an isolated Compose stack on a shared local host. Raw requests, observations, environment settings, and reproduction commands are in the repository.</p><div className="grid three"><Card><strong className="big">50k</strong><h3>Gateway requests</h3><p>500 concurrent workers; 314.97 requests/second and zero recorded request errors.</p></Card><Card><strong className="big">8.37s</strong><h3>Gateway p99</h3><p>The direct demo server p99 was 6.84s. The difference includes auth, database, policy, ledger, and proxy work.</p></Card><Card><strong className="big">270/270</strong><h3>Controlled cases</h3><p>Nine synthetic security categories matched expectations, including 90 benign controls.</p></Card></div><div className="notice">These deterministic demo results do not establish production capacity or broad security. Prompt injection cases measure blocked follow-up tool calls, not prompt detection.</div><a className="text-button" href={GITHUB + '/tree/main/benchmarks/results'} target="_blank" rel="noreferrer">Inspect raw results and methods ↗</a></section>}
       {page === 'console' && <section className="section page"><Label>DEVELOPER CONSOLE</Label><h1>Manage your workspace.</h1><p className="intro">Use an authorized workspace credential. The credential stays in this page's memory; role checks remain at the gateway.</p><Credential token={token} setToken={setToken} /><div className="console-actions"><button className="primary" disabled={busy} onClick={me}>Connect workspace</button><button className="secondary" disabled={busy} onClick={() => requireToken() && call('/api/v1/approvals')}>Approval inbox</button><button className="secondary" disabled={busy} onClick={() => requireToken() && call('/api/v1/ledger/verify')}>Verify ledger</button><button className="secondary" disabled={busy} onClick={() => scenario('trace')}>Trace explorer</button><button className="secondary" disabled={busy} onClick={() => scenario('replay')}>Replay lab</button></div>{workspace && <Card><h3>Current identity</h3><Code>{JSON.stringify(workspace, null, 2)}</Code></Card>}<Result output={output} /><div className="grid two">
         <Card><h3>Workspaces</h3><p>Tenant administrators can list and create workspaces.</p><button className="text-button" disabled={busy} onClick={() => requireToken() && call('/api/v1/workspaces')}>List workspaces →</button><input value={workspaceSlug} onChange={event => setWorkspaceSlug(event.target.value)} placeholder="new-workspace-slug" aria-label="Workspace slug" /><button className="text-button" disabled={busy || !workspaceSlug} onClick={() => requireToken() && call('/api/v1/workspaces', { method: 'POST', body: JSON.stringify({ slug: workspaceSlug, name: workspaceSlug }) })}>Create workspace →</button></Card>
