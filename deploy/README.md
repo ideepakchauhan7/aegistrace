@@ -22,7 +22,7 @@ az containerapp env create \
   --name aegistrace-workload-env \
   --resource-group aegistrace-demo \
   --location centralindia \
-  --environment-mode WorkloadProfiles \
+  --enable-workload-profiles true \
   --logs-destination none
 git clone https://github.com/ideepakchauhan7/aegistrace.git
 cd aegistrace
