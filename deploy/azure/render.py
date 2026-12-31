@@ -32,7 +32,7 @@ def private_file(path: Path, content: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--resource-group", default="aegistrace-demo")
-    parser.add_argument("--environment", default="aegistrace-workload-env")
+    parser.add_argument("--environment", default="aegistrace-standard-env")
     parser.add_argument("--app-name", default="aegistrace-demo")
     parser.add_argument("--region", default="centralindia")
     parser.add_argument("--version", default="v0.1.0-rc.1")
