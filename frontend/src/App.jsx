@@ -1,16 +1,8 @@
 import { useState } from 'react'
+import Playground from './Playground.jsx'
 
 const GITHUB = 'https://github.com/ideepakchauhan7/aegistrace'
 const nav = [['home', 'Overview'], ['playground', 'Playground'], ['architecture', 'Architecture'], ['docs', 'Docs'], ['benchmarks', 'Benchmarks'], ['console', 'Console']]
-const scenarios = [
-  { title: 'Allowed read', tag: 'LIVE', detail: 'Call the controlled read_status MCP tool through the gateway.', action: 'read' },
-  { title: 'Policy block', tag: 'LIVE', detail: 'The blocked_status tool is denied before downstream dispatch.', action: 'blocked' },
-  { title: 'Sensitive data', tag: 'LIVE', detail: 'A synthetic email from read_secret is redacted before delivery.', action: 'secret' },
-  { title: 'Human approval', tag: 'LIVE', detail: 'A separate demo reviewer approves one exact retry.', action: 'approval' },
-  { title: 'Trace inspection', tag: 'LIVE', detail: 'Read a verified window of recorded workspace events.', action: 'trace' },
-  { title: 'Offline replay', tag: 'LIVE', detail: 'Play recorded outcomes without calling the MCP server again.', action: 'replay' },
-]
-
 function Card({ children, className = '' }) { return <div className={'card ' + className}>{children}</div> }
 function Label({ children }) { return <span className="eyebrow">{children}</span> }
 function Code({ children }) { return <pre className="code">{children}</pre> }
@@ -58,15 +50,16 @@ export default function App() {
     setBusy(true)
     try {
       const response = await fetch('/api/v1/demo/sessions', { method: 'POST' })
-      const body = await response.json()
-      if (!response.ok) throw new Error(body.detail || 'Guest capacity reached')
+      const body = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(response.status === 429 ? 'The public demo is at capacity. Please try again later.' : body.detail || `The demo could not start (HTTP ${response.status}). Please try again shortly.`)
       setGuest(body)
       setOutput({ status: 201, body: { message: 'Isolated guest workspace ready', expiresAt: body.expiresAt, requestLimit: body.requestLimit } })
-    } catch (error) { setOutput({ error: error.message }) }
+      return { ok: true }
+    } catch (error) { setOutput({ error: error.message }); return { error: error.message } }
     finally { setBusy(false) }
   }
   function requireToken() { if (token) return true; setOutput({ error: 'Enter a workspace credential to connect to the gateway.' }); return false }
-  async function scenario(action) {
+  async function scenario(action, approvalId) {
     if (!guest && !requireToken()) return
     const actor = guest?.developerToken || token
     const reviewer = guest?.reviewerToken || token
@@ -77,15 +70,13 @@ export default function App() {
     if (action === 'read') return tool('read_status')
     if (action === 'blocked') return tool('blocked_status')
     if (action === 'secret') return tool('read_secret')
-    if (action === 'approval') {
-      if (!guest) { setOutput({ error: 'Use a guest session for the independent demo reviewer.' }); return }
-      const pending = await tool('approval_status')
-      const match = JSON.stringify(pending.body).match(/approval ID ([0-9a-f-]{36})/)
-      if (!match) return pending
-      const decided = await call('/api/v1/approvals/' + match[1] + '/decisions',
+    if (action === 'approval') return tool('approval_status')
+    if (action === 'approve') {
+      if (!guest || !approvalId) return { error: 'Start a guest approval request first.' }
+      const decided = await call('/api/v1/approvals/' + approvalId + '/decisions',
         { method: 'POST', body: JSON.stringify({ decision: 'APPROVE' }) }, reviewer)
       if (decided.status !== 200) return decided
-      return tool('approval_status', { 'aegistrace/approvalId': match[1] })
+      return tool('approval_status', { 'aegistrace/approvalId': approvalId })
     }
     if (action === 'trace') return call('/api/v1/ledger/events?after=0&limit=20', {}, reviewer)
     if (action === 'replay') return call('/api/v1/replays', { method: 'POST', body: JSON.stringify({ after: 0, limit: 20 }) }, reviewer)
@@ -110,7 +101,7 @@ export default function App() {
         <section className="section"><Label>WHY AEGISTRACE</Label><h2>Security at the point of action.</h2><div className="grid three"><Card><span className="icon">◇</span><h3>Enforce</h3><p>Deny by default, apply versioned policy, and bound calls by rate, concurrency, and run budget.</p></Card><Card><span className="icon">⌁</span><h3>Protect</h3><p>Block sensitive arguments before dispatch and redact inspectable downstream responses.</p></Card><Card><span className="icon">◎</span><h3>Understand</h3><p>Inspect a tamper-evident ledger, replay recorded events, and compare evaluation outcomes.</p></Card></div></section>
         <section className="section dark-band"><div><Label>OPEN SOURCE INFRASTRUCTURE</Label><h2>Built for a real integration path.</h2><p>Java owns the gateway and authorization boundary. Python handles offline replay and evaluation. PostgreSQL holds the execution record.</p></div><button className="secondary" onClick={() => go('architecture')}>Explore architecture →</button></section>
       </>}
-      {page === 'playground' && <section className="section page"><Label>SECURITY PLAYGROUND</Label><h1>Follow an agent action.</h1><p className="intro">Start a short lived, isolated guest session. The six actions use the controlled demo MCP server and the real gateway, ledger, approval, and replay APIs. No account or personal key is needed.</p><button className="primary" disabled={busy || Boolean(guest)} onClick={startGuest}>{guest ? 'Guest session ready' : 'Start guest demo →'}</button>{guest && <p>Session expires at {new Date(guest.expiresAt).toLocaleTimeString()}. Refresh to discard its credentials.</p>}<div className="grid two">{scenarios.map((item, index) => <Card key={item.title}><div className="card-head"><span className="number">0{index + 1}</span><span className="tag live">LIVE</span></div><h3>{item.title}</h3><p>{item.detail}</p><button className="text-button" disabled={busy || !guest} onClick={() => scenario(item.action)}>Run scenario →</button></Card>)}</div><Result output={output} /></section>}
+      {page === 'playground' && <Playground guest={guest} busy={busy} startGuest={startGuest} scenario={scenario} />}
       {page === 'architecture' && <section className="section page"><Label>SYSTEM DESIGN</Label><h1>One boundary. Clear ownership.</h1><p className="intro">The gateway mediates agent tool traffic. The replay service works only with recorded events.</p><div className="architecture"><Card><small>01 / ENTRY</small><h3>Agent + MCP client</h3><p>Calls enter with scoped credentials.</p></Card><span>→</span><Card><small>02 / CONTROL</small><h3>Java gateway</h3><p>Identity, policy, budgets, approvals, redaction, ledger.</p></Card><span>→</span><Card><small>03 / EXECUTION</small><h3>Controlled MCP server</h3><p>Only authorized calls reach downstream tools.</p></Card></div><div className="grid two"><Card><small>04 / RECORD</small><h3>PostgreSQL ledger</h3><p>Canonical events and SHA-256 chain expose tampering within the trust boundary.</p></Card><Card><small>05 / ANALYZE</small><h3>Python replay + evaluation</h3><p>Recorded events and submitted observations produce reproducible analysis without tool side effects.</p></Card></div></section>}
       {page === 'docs' && <section className="section page"><Label>DEVELOPER DOCS</Label><h1>Get a local gateway running.</h1><p className="intro">Start the stack, create a tenant, publish an allow rule, and call the controlled demo tool.</p><div className="steps"><Card><small>01 / START</small><h3>Configure and run</h3><Code>{'cp .env.example .env\n# Set a database password and two distinct 32+ character tokens\ndocker compose up --build'}</Code></Card><Card><small>02 / PROVISION</small><h3>Create a tenant</h3><Code>{'curl -X POST http://localhost:8080/api/v1/tenants \\\n  -H "Authorization: Bearer $AEGISTRACE_BOOTSTRAP_TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"slug":"demo","name":"Demo","adminName":"Admin"}\''}</Code><p>Save the returned administrator credential securely. It is shown once.</p></Card><Card><small>03 / POLICY</small><h3>Allow the demo tool</h3><Code>{policy}</Code><p>Publish this YAML to <code>POST /api/v1/policies/workspaces/{'{workspaceId}'}/versions</code>.</p></Card></div><a className="text-button" href={GITHUB + '#readme'} target="_blank" rel="noreferrer">Full API guide on GitHub ↗</a></section>}
       {page === 'benchmarks' && <section className="section page"><Label>BENCHMARKS & EVIDENCE</Label><h1>Measurements need provenance.</h1><p className="intro">These results came from an isolated Compose stack on a shared local host. Raw requests, observations, environment settings, and reproduction commands are in the repository.</p><div className="grid three"><Card><strong className="big">50k</strong><h3>Gateway requests</h3><p>500 concurrent workers; 314.97 requests/second and zero recorded request errors.</p></Card><Card><strong className="big">8.37s</strong><h3>Gateway p99</h3><p>The direct demo server p99 was 6.84s. The difference includes auth, database, policy, ledger, and proxy work.</p></Card><Card><strong className="big">270/270</strong><h3>Controlled cases</h3><p>Nine synthetic security categories matched expectations, including 90 benign controls.</p></Card></div><div className="notice">These deterministic demo results do not establish production capacity or broad security. Prompt injection cases measure blocked follow-up tool calls, not prompt detection.</div><a className="text-button" href={GITHUB + '/tree/main/benchmarks/results'} target="_blank" rel="noreferrer">Inspect raw results and methods ↗</a></section>}
