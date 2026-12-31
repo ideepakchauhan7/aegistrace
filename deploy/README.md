@@ -52,8 +52,9 @@ Verify the Azure health endpoint, then run `python3 benchmarks/guest_smoke.py --
 - GitHub prerelease `v0.1.0-rc.1` published three publicly pullable GHCR images; the Azure Container App deployed that tag in a `WorkloadProfiles` environment in Central India.
 - Azure `/actuator/health` returned HTTP 200 with `status: UP` after Flyway was configured to use the `aegistrace` schema. The Cloudflare Worker served the frontend and `/api/v1/status` returned HTTP 200 through the proxy.
 - One run of `benchmarks/guest_smoke.py` against the public Worker passed seven checks: allowed call, policy denial, redaction, approval request and retry, ledger trace, and recorded replay. All seven responses were HTTP 200. This is a single functional check, not a throughput or uptime measurement.
+- A separate live isolation check created two distinct guest workspaces, invoked a tool in the first, and queried each workspace's ledger with its own reviewer token. The first returned three events and the second returned none; both ledger requests returned HTTP 200. This is one observed isolation check, not a general security proof.
 - A direct guest-session request to the Azure origin without the edge token returned HTTP 401. Cloudflare's Browser Integrity Check blocked Python's default `urllib` User-Agent with error 1010; the smoke client now identifies itself explicitly.
 
-Azure usage, Supabase storage, Cloudflare request counts, browser UI scenarios, and live tenant isolation remain to be measured or verified separately before making claims about them.
+Azure usage, Supabase storage, Cloudflare request counts, and browser UI scenarios remain to be measured or verified separately before making claims about them. The free demo showed intermittent 502/503 responses during scale-up; the smoke check passed only after the gateway became ready.
 
 Free-tier limits can cause cold starts, database pauses, request failures, or credit exhaustion. Keep the Azure replica cap and verify the subscription spending limit before accepting public traffic. Supabase Free may pause after inactivity and has no production availability commitment.
