@@ -56,7 +56,9 @@ class GuestDemoIntegrationTests {
                 .andExpect(status().isServiceUnavailable());
         mvc.perform(get("/api/v1/workspaces").header("Authorization", "Bearer " + developer))
                 .andExpect(status().isForbidden());
-        create("192.0.2.10");
+        for (int i = 2; i < 10; i++) {
+            create("192.0.2.10");
+        }
         mvc.perform(post("/api/v1/demo/sessions").header("X-Real-IP", "192.0.2.10"))
                 .andExpect(status().isTooManyRequests());
         UUID session = jdbc.queryForObject("""

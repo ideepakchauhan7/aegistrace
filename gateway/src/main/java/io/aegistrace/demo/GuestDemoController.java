@@ -87,7 +87,7 @@ public class GuestDemoController {
         int active = jdbc.queryForObject("""
                 SELECT count(*) FROM aegistrace.guest_session WHERE expires_at > now()
                 """, Integer.class);
-        if (recent >= 3 || active >= 100) {
+        if (recent >= 10 || active >= 100) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Guest demo capacity reached");
         }
         UUID sessionId = UUID.randomUUID();
