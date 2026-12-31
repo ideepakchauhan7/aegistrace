@@ -49,6 +49,7 @@ aegistrace:
       max-request-bytes: ${MCP_MAX_REQUEST_BYTES:1048576}
     server:
       allowed-hosts: ${MCP_SERVER_ALLOWED_HOSTS:localhost:*,127.0.0.1:*}
+      allowed-origins: ${MCP_SERVER_ALLOWED_ORIGINS:}
 
 management:
   endpoints:

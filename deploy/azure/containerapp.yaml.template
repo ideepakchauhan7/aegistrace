@@ -61,6 +61,8 @@ properties:
             value: localhost
           - name: MCP_SERVER_ALLOWED_HOSTS
             value: AEGISTRACE_PUBLIC_MCP_HOST
+          - name: MCP_SERVER_ALLOWED_ORIGINS
+            value: AEGISTRACE_PUBLIC_MCP_ORIGIN
       - name: ai-engine
         image: ghcr.io/ideepakchauhan7/aegistrace-ai-engine:AEGISTRACE_VERSION
         resources:

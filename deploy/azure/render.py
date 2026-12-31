@@ -8,6 +8,7 @@ import re
 import secrets
 import subprocess
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 HERE = Path(__file__).resolve().parent
@@ -38,11 +39,16 @@ def main() -> None:
     parser.add_argument("--version", default="v0.1.0-rc.1")
     parser.add_argument("--db-host", required=True)
     parser.add_argument("--db-user", required=True)
+    parser.add_argument("--public-origin", default="https://aegistrace.ideepakchauhan7.workers.dev")
     args = parser.parse_args()
     if not re.fullmatch(r"[a-z0-9-]+", args.app_name):
         parser.error("app name must contain only lowercase letters, digits and hyphens")
     if not re.fullmatch(r"v[0-9A-Za-z.-]+", args.version):
         parser.error("version must be a release tag")
+    public_origin = urlsplit(args.public_origin)
+    if (public_origin.scheme != "https" or not public_origin.hostname or public_origin.username
+            or public_origin.password or public_origin.path or public_origin.query or public_origin.fragment):
+        parser.error("public origin must be an HTTPS origin without a path, query, or fragment")
     paths = [HERE / "containerapp.yaml", HERE / "bootstrap-token.txt", HERE / "edge-token.txt"]
     if any(path.exists() for path in paths):
         raise SystemExit("Remove the previous ignored manifest and token files before rendering again")
@@ -70,6 +76,7 @@ def main() -> None:
         "AEGISTRACE_JDBC_URL": f"jdbc:postgresql://{args.db_host}:5432/postgres?sslmode=require",
         "AEGISTRACE_DATABASE_USERNAME": args.db_user,
         "AEGISTRACE_PUBLIC_MCP_HOST": f"{args.app_name}.{domain}:*",
+        "AEGISTRACE_PUBLIC_MCP_ORIGIN": args.public_origin,
     }
     rendered = (HERE / "containerapp.yaml.template").read_text()
     for marker, value in replacements.items():

@@ -39,6 +39,9 @@ public record McpProxyProperties(Downstream downstream, Server server) {
                              Duration requestTimeout, int maxRequestBytes) {
     }
 
-    public record Server(Set<String> allowedHosts) {
+    public record Server(Set<String> allowedHosts, Set<String> allowedOrigins) {
+        public Server {
+            allowedOrigins = allowedOrigins == null ? Set.of() : Set.copyOf(allowedOrigins);
+        }
     }
 }

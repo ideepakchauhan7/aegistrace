@@ -64,16 +64,21 @@ public class McpProxyConfiguration {
 
     @Bean
     ServletRegistrationBean<Servlet> mcpServlet(McpServer server, McpProxyProperties properties) {
-        var validator = DefaultServerTransportSecurityValidator.builder();
-        properties.server().allowedHosts().forEach(validator::allowedHost);
         HttpServletMcpTransport transport = HttpServletMcpTransport.builder(server)
                 .endpoint("/mcp")
                 .maxRequestSize(properties.downstream().maxRequestBytes())
-                .httpHeaderValidator(validator.build())
+                .httpHeaderValidator(serverHeaderValidator(properties))
                 .build();
         var registration = new ServletRegistrationBean<Servlet>(transport, "/mcp");
         registration.setName("aegistraceMcpServlet");
         registration.setAsyncSupported(true);
         return registration;
+    }
+
+    static DefaultServerTransportSecurityValidator serverHeaderValidator(McpProxyProperties properties) {
+        var validator = DefaultServerTransportSecurityValidator.builder();
+        properties.server().allowedHosts().forEach(validator::allowedHost);
+        properties.server().allowedOrigins().forEach(validator::allowedOrigin);
+        return validator.build();
     }
 }
