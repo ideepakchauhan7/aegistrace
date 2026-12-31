@@ -37,6 +37,10 @@ properties:
             value: AEGISTRACE_DATABASE_USERNAME
           - name: DATABASE_PASSWORD
             secretRef: database-password
+          - name: SPRING_FLYWAY_DEFAULT_SCHEMA
+            value: aegistrace
+          - name: SPRING_FLYWAY_SCHEMAS
+            value: aegistrace
           - name: AEGISTRACE_BOOTSTRAP_TOKEN
             secretRef: bootstrap-token
           - name: AEGISTRACE_REPLAY_INTERNAL_TOKEN
