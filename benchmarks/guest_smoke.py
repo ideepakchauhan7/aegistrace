@@ -1,4 +1,4 @@
-"""Exercise the public guest demo against a local isolated Compose stack."""
+"""Exercise the guest demo through the local or public frontend."""
 
 import argparse
 import json
@@ -13,7 +13,7 @@ def main():
     args = parser.parse_args()
 
     def call(path, token=None, payload=None, tool=None):
-        headers = {}
+        headers = {"User-Agent": "Mozilla/5.0 (compatible; AegisTraceSmoke/1.0)"}
         if token:
             headers["Authorization"] = "Bearer " + token
         if payload is not None:

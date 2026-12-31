@@ -1,6 +1,6 @@
 # Public demo deployment (Stage 13)
 
-The intended low-traffic demo uses Cloudflare Workers Static Assets for `frontend`, one Azure Container App with the gateway, AI engine, and controlled demo server, and a Supabase PostgreSQL database. Docker Compose remains the self-hosted installation. This deployment has not been published or measured yet.
+The low-traffic demo uses Cloudflare Workers Static Assets for `frontend`, one Azure Container App with the gateway, AI engine, and controlled demo server, and a Supabase PostgreSQL database. Docker Compose remains the self-hosted installation. The public demo was first verified on 2026-12-31; ongoing availability and usage are not established by that check.
 
 ## Required account details
 
@@ -46,5 +46,14 @@ If an Express deployment failed before creating an app, use `git pull` in the ex
 If the existing Supabase deployment crashes with Flyway's `Found non-empty schema(s) "public"` error, update only the gateway container's environment variables with `az containerapp update -g aegistrace-demo -n aegistrace-demo --container-name gateway --set-env-vars SPRING_FLYWAY_DEFAULT_SCHEMA=aegistrace SPRING_FLYWAY_SCHEMAS=aegistrace`. This creates a new revision and retains the existing Azure secrets. The source template includes these values for future renders.
 
 Verify the Azure health endpoint, then run `python3 benchmarks/guest_smoke.py --base https://aegistrace.ideepakchauhan7.workers.dev` and check all six playground scenarios, tenant isolation, and replay. Check Azure usage, Supabase storage, and Cloudflare Worker requests after deployment. Do not claim production uptime, production throughput, user adoption, or attack prevention metrics from the synthetic Stage 12 tests. Record genuine deployed measurements separately once the service is live.
+
+### First public verification (2026-12-31)
+
+- GitHub prerelease `v0.1.0-rc.1` published three publicly pullable GHCR images; the Azure Container App deployed that tag in a `WorkloadProfiles` environment in Central India.
+- Azure `/actuator/health` returned HTTP 200 with `status: UP` after Flyway was configured to use the `aegistrace` schema. The Cloudflare Worker served the frontend and `/api/v1/status` returned HTTP 200 through the proxy.
+- One run of `benchmarks/guest_smoke.py` against the public Worker passed seven checks: allowed call, policy denial, redaction, approval request and retry, ledger trace, and recorded replay. All seven responses were HTTP 200. This is a single functional check, not a throughput or uptime measurement.
+- A direct guest-session request to the Azure origin without the edge token returned HTTP 401. Cloudflare's Browser Integrity Check blocked Python's default `urllib` User-Agent with error 1010; the smoke client now identifies itself explicitly.
+
+Azure usage, Supabase storage, Cloudflare request counts, browser UI scenarios, and live tenant isolation remain to be measured or verified separately before making claims about them.
 
 Free-tier limits can cause cold starts, database pauses, request failures, or credit exhaustion. Keep the Azure replica cap and verify the subscription spending limit before accepting public traffic. Supabase Free may pause after inactivity and has no production availability commitment.
