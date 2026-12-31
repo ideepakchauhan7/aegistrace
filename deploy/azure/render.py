@@ -13,13 +13,13 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 
 
-def azure_value(resource_group: str, environment: str, query: str) -> str:
+def azure_value(resource_group: str, environment: str, query: str, allow_empty: bool = False) -> str:
     result = subprocess.check_output(
         ["az", "containerapp", "env", "show", "--resource-group", resource_group,
          "--name", environment, "--query", query, "--output", "tsv"],
         text=True,
     ).strip()
-    if not result:
+    if not result and not allow_empty:
         raise SystemExit(f"Azure environment has no {query}")
     return result
 
@@ -32,7 +32,7 @@ def private_file(path: Path, content: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--resource-group", default="aegistrace-demo")
-    parser.add_argument("--environment", default="aegistrace-demo-env")
+    parser.add_argument("--environment", default="aegistrace-workload-env")
     parser.add_argument("--app-name", default="aegistrace-demo")
     parser.add_argument("--region", default="centralindia")
     parser.add_argument("--version", default="v0.1.0-rc.1")
@@ -47,6 +47,9 @@ def main() -> None:
     if any(path.exists() for path in paths):
         raise SystemExit("Remove the previous ignored manifest and token files before rendering again")
     environment_id = azure_value(args.resource_group, args.environment, "id")
+    mode = azure_value(args.resource_group, args.environment, "properties.environmentMode", allow_empty=True)
+    if mode.lower() == "express":
+        raise SystemExit("Express environments do not support the three-container deployment; create a WorkloadProfiles environment")
     domain = azure_value(args.resource_group, args.environment, "properties.defaultDomain")
     if not domain.endswith("azurecontainerapps.io"):
         raise SystemExit("Unexpected Azure Container Apps domain")
