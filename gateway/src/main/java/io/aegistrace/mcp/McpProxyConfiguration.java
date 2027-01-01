@@ -50,7 +50,7 @@ public class McpProxyConfiguration {
                                                        PolicyEvaluator policies, SensitiveDataProtection sensitiveData,
                                                        ExecutionService execution, ApprovalService approvals,
                                                        LedgerService ledger) {
-        return new DownstreamToolRepository(downstream::clientFor, access, policies,
+        return new DownstreamToolRepository(downstream::clientFor, downstream::namedClients, access, policies,
                 sensitiveData, execution, approvals, ledger);
     }
 

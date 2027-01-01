@@ -47,6 +47,8 @@ public class IdentitySecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/runs").hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/replays").hasAuthority("WORKSPACE_MEMBER")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/mcp/local/invocations", "/api/v1/mcp/local/invocations/*/complete")
+                        .hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers("/api/v1/evaluations", "/api/v1/evaluations/**")
                         .hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers(HttpMethod.GET, "/api/v1/ledger/**").hasAuthority("WORKSPACE_MEMBER")

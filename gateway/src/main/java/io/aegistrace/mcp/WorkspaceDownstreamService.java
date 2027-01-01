@@ -52,6 +52,58 @@ public class WorkspaceDownstreamService {
         return endpoint.toString();
     }
 
+    public java.util.List<ServerEndpoint> servers(AuthenticatedActor actor) {
+        return jdbc.query("""
+                SELECT name, endpoint_url FROM aegistrace.workspace_mcp_server
+                WHERE tenant_id = ? AND workspace_id = ? ORDER BY name
+                """, (row, index) -> new ServerEndpoint(row.getString(1), row.getString(2)),
+                actor.tenantId(), actor.workspaceId());
+    }
+
+    @Transactional
+    public ServerEndpoint register(AuthenticatedActor actor, String name, String url) {
+        requireAdministrator(actor);
+        if (name == null || !name.matches("[a-z0-9][a-z0-9-]{0,39}") || "default".equals(name)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid MCP server name");
+        }
+        String endpoint = validate(url).toString();
+        jdbc.update("""
+                INSERT INTO aegistrace.workspace_mcp_server
+                    (tenant_id, workspace_id, name, endpoint_url)
+                VALUES (?, ?, ?, ?)
+                ON CONFLICT (tenant_id, workspace_id, name)
+                DO UPDATE SET endpoint_url = EXCLUDED.endpoint_url, updated_at = now()
+                """, actor.tenantId(), actor.workspaceId(), name, endpoint);
+        return new ServerEndpoint(name, endpoint);
+    }
+
+    @Transactional
+    public void remove(AuthenticatedActor actor, String name) {
+        requireAdministrator(actor);
+        if (jdbc.update("""
+                DELETE FROM aegistrace.workspace_mcp_server
+                WHERE tenant_id = ? AND workspace_id = ? AND name = ?
+                """, actor.tenantId(), actor.workspaceId(), name) == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "MCP server not found");
+        }
+    }
+
+    public Map<String, McpSyncClient> namedClients(AuthenticatedActor actor) {
+        Map<String, McpSyncClient> result = new java.util.LinkedHashMap<>();
+        for (ServerEndpoint server : servers(actor)) {
+            result.put(server.name(), clients.computeIfAbsent(server.url(), this::newClient));
+        }
+        return result;
+    }
+
+    private static void requireAdministrator(AuthenticatedActor actor) {
+        if (!"ADMINISTRATOR".equals(actor.role())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Workspace administrator required");
+        }
+    }
+
+    public record ServerEndpoint(String name, String url) { }
+
     public McpSyncClient clientFor(AuthenticatedActor actor) {
         String url = endpoint(actor);
         if (url.equals(properties.downstream().url())) {

@@ -61,6 +61,27 @@ public class DemoMcpServerApplication {
                 .build();
     }
 
+    @Bean
+    McpServer directoryDemoServer() {
+        McpSyncTool contact = fixed("lookup_contact", "Look up a synthetic demo contact",
+                "Directory contact: demo@example.test");
+        McpSyncToolRepository repository = new McpSyncToolRepository() {
+            @Override
+            public ToolsPage list(io.modelcontextprotocol.modern.server.McpRequestContext context, String cursor) {
+                return ToolsPage.of(java.util.List.of(contact.definition()));
+            }
+
+            @Override
+            public McpSyncTool find(io.modelcontextprotocol.modern.server.McpRequestContext context, String name) {
+                return "lookup_contact".equals(name) ? contact : null;
+            }
+        };
+        return McpServer.builder()
+                .serverInfo(Implementation.builder("aegistrace-directory-demo", "0.1.0").build())
+                .feature(ToolsFeature.ofSync(repository))
+                .build();
+    }
+
     private McpSyncTool fixed(String name, String description, String response) {
         Tool tool = Tool.builder(name, Map.of("type", "object", "properties", Map.of()))
                 .description(description)
@@ -96,7 +117,8 @@ public class DemoMcpServerApplication {
     }
 
     @Bean
-    ServletRegistrationBean<Servlet> demoMcpServlet(McpServer server) {
+    ServletRegistrationBean<Servlet> demoMcpServlet(
+            @org.springframework.beans.factory.annotation.Qualifier("demoServer") McpServer server) {
         var validator = DefaultServerTransportSecurityValidator.builder()
                 .allowedHost("demo-mcp-server:*")
                 .allowedHost("localhost:*")
@@ -107,6 +129,23 @@ public class DemoMcpServerApplication {
                 .build();
         var registration = new ServletRegistrationBean<Servlet>(transport, "/mcp");
         registration.setName("demoMcpServlet");
+        registration.setAsyncSupported(true);
+        return registration;
+    }
+
+    @Bean
+    ServletRegistrationBean<Servlet> directoryMcpServlet(
+            @org.springframework.beans.factory.annotation.Qualifier("directoryDemoServer") McpServer server) {
+        var validator = DefaultServerTransportSecurityValidator.builder()
+                .allowedHost("demo-mcp-server:*")
+                .allowedHost("localhost:*")
+                .allowedHost("127.0.0.1:*");
+        HttpServletMcpTransport transport = HttpServletMcpTransport.builder(server)
+                .endpoint("/mcp/directory")
+                .httpHeaderValidator(validator.build())
+                .build();
+        var registration = new ServletRegistrationBean<Servlet>(transport, "/mcp/directory");
+        registration.setName("directoryMcpServlet");
         registration.setAsyncSupported(true);
         return registration;
     }

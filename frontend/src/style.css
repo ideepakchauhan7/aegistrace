@@ -220,6 +220,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .story-intro-meta span { padding: 7px 11px; border: 1px solid var(--line); border-radius: 999px; color: #63605e; font: 11px var(--mono); }
 .story-start { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; margin-top: 30px; }
 .story-start > span { color: #777; font-size: 12px; }
+.story-local-path { max-width: 710px; margin-top: 23px; padding: 15px 18px; border-left: 3px solid #ff5e1f; background: #fff4ed; }
+.story-local-path strong { color: #a7441d; font: 600 10px var(--mono); letter-spacing: .1em; }
+.story-local-path p { margin: 7px 0 0; color: #68564d; font-size: 12px; line-height: 1.55; }
 .story-flow { display: flex; align-items: center; gap: 9px; min-height: 286px; padding: 26px; border-radius: 16px; background: linear-gradient(135deg, #ff5e1f, #ff8745); color: #fff; }
 .story-flow-unit { display: flex; flex: 1; flex-direction: column; justify-content: center; min-width: 0; min-height: 138px; padding: 15px; border: 1px solid #ffffff80; border-radius: 10px; background: #ffffff21; }
 .story-flow-control { border-color: #262626; background: #262626; box-shadow: 0 18px 36px #26262650; }
@@ -247,10 +250,12 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .journey-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0fr); gap: 0; align-items: stretch; min-height: 355px; margin: 0 clamp(18px, 3vw, 46px); border: 1px solid var(--line); border-radius: 16px; background: #fff; transition: grid-template-columns .65s cubic-bezier(.2,.75,.2,1), gap .65s; }
 .story-journey.is-focused .journey-stage { grid-template-columns: minmax(0, 1fr) minmax(310px, .82fr); gap: 18px; }
 .journey-viewport { display: flex; align-items: center; min-width: 0; overflow: hidden; padding: 42px 24px; }
-.journey-track { position: relative; left: 0; display: flex; align-items: center; width: 100%; min-width: 0; gap: 14px; transform: scale(1); transition: left .7s cubic-bezier(.2,.75,.2,1), transform .7s cubic-bezier(.2,.75,.2,1); }
-.story-journey.is-focused .journey-track { left: calc(50% - var(--focus-offset)); width: max-content; transform: scale(1.04); }
-.journey-node { position: relative; display: flex; flex: 1 1 0; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; min-height: 175px; padding: clamp(10px, 1.3vw, 20px); border: 1px solid var(--orange); border-radius: 12px; background: var(--orange); color: #fff; transition: transform .65s cubic-bezier(.2,.75,.2,1), opacity .65s, border-color .65s, background .65s, box-shadow .65s; }
-.story-journey.is-focused .journey-node { flex: 0 0 150px; }
+.journey-track { position: relative; left: 0; display: flex; flex-shrink: 0; align-items: center; width: 100%; min-width: 0; gap: 14px; transform: scale(1); transition: left .85s cubic-bezier(.22,1,.36,1), width .85s cubic-bezier(.22,1,.36,1), transform .85s cubic-bezier(.22,1,.36,1); }
+.story-journey.is-focused .journey-track { left: calc(50% - var(--focus-offset)); width: 1134px; transform: scale(1.04); }
+.journey-node { position: relative; display: flex; flex: 1 1 0; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; min-height: 175px; padding: clamp(10px, 1.3vw, 20px); border: 1px solid var(--orange); border-radius: 12px; background: var(--orange); color: #fff; transition: transform .85s cubic-bezier(.22,1,.36,1), opacity .65s, border-color .65s, background .65s, box-shadow .65s; }
+.journey-node::before { position: absolute; inset: 0; border-radius: inherit; background-image: radial-gradient(#fff 1px, transparent 1.3px); background-size: 11px 11px; mask-image: radial-gradient(circle at 100% 0%, #000 0%, transparent 62%); opacity: .38; pointer-events: none; content: ''; transition: opacity .6s ease; }
+.journey-node.current::before { opacity: .55; }
+.journey-node > * { position: relative; z-index: 1; }
 .journey-node:not(:last-child)::after { position: absolute; z-index: 0; top: 50%; left: 100%; width: 15px; height: 2px; background: #cbc6c2; content: ''; }
 .story-journey.is-focused .journey-node:not(.current) { transform: scale(.94); }
 .journey-node.current { z-index: 1; border-color: var(--orange); background: var(--orange); box-shadow: 0 0 0 3px var(--ink), 0 14px 34px #ff5e1f38; transform: scale(1.1); }
@@ -307,6 +312,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .journey-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 0 14px 20px; }
   .journey-controls > span { grid-column: 1 / -1; grid-row: 2; }
   .journey-controls button { min-width: 0; padding-right: 8px; padding-left: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-stage, .journey-track, .journey-node, .journey-node::before, .journey-detail, .journey-node.current .journey-node-icon { animation: none; transition: none; }
 }
 .notice { max-width: 900px; margin: 25px 0; padding: 18px 20px; border-left: 3px solid var(--orange); background: #fff4ed; color: #6b412d; font-size: 13px; line-height: 1.55; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 15px; }

@@ -1,23 +1,29 @@
 import { useEffect, useRef, useState } from 'react'
 
 const scenes = [
-  { action: 'read', title: 'A safe request goes through', short: 'Safe request', about: 'An allowed tool request reaches the demo service.', request: 'The agent asks for a service update.', checking: 'AegisTrace checks who is asking and what they can do.', outcome: 'Allowed. The agent gets the service update.', detail: 'Useful work keeps moving when it meets the rules.', tone: 'allow' },
-  { action: 'blocked', title: 'An unsafe action stops', short: 'Blocked action', about: 'A policy rule stops an unwanted tool call.', request: 'The agent tries a tool it is not allowed to use.', checking: 'AegisTrace checks the request against its policy.', outcome: 'Blocked. The tool was never called.', detail: 'The rule is enforced before an unwanted action can reach the tool.', tone: 'block' },
-  { action: 'secret', title: 'Private data stays private', short: 'Protected data', about: 'Sensitive data is removed from a tool response.', request: 'The agent asks for a contact from the demo service.', checking: 'AegisTrace checks the service response for private data.', outcome: 'Protected. The email address was removed.', detail: 'The agent receives the useful response without the private email.', tone: 'protect' },
-  { action: 'approval', title: 'A sensitive action waits', short: 'Approval', about: 'A separate demo reviewer checks one sensitive request.', request: 'The agent requests an action that needs approval.', checking: 'AegisTrace pauses this exact request for review.', reviewing: 'A separate demo reviewer checks this one request.', outcome: 'Approved. Only the reviewed request continues.', detail: 'Approval does not give the agent permanent permission.', tone: 'review' },
-  { action: 'trace', title: 'Every decision leaves a record', short: 'Activity record', about: 'A reviewer inspects the events recorded in this demo.', request: 'A reviewer looks back at the demo activity.', checking: 'AegisTrace retrieves the recorded events.', outcome: 'Recorded. The request history is ready to inspect.', detail: 'Reviewers can see what happened without relying on the agent’s account.', tone: 'record' },
-  { action: 'replay', title: 'Review without repeating actions', short: 'Replay', about: 'Stored outcomes are analyzed without running tools again.', request: 'The reviewer revisits the recorded run.', checking: 'AegisTrace analyzes stored outcomes.', outcome: 'Reviewed. The tool was not run again.', detail: 'Past decisions can be examined without repeating their effects.', tone: 'record' },
+  { action: 'identity', title: 'The agent presents its credential', short: 'Identify agent', about: 'A temporary guest credential identifies the agent and its workspace.', request: 'The guest agent connects with its own token.', checking: 'AegisTrace authenticates the token and finds its workspace.', outcome: 'Identified. This agent can only act within its workspace.', detail: 'The same identity is checked on each later request.', tone: 'allow' },
+  { action: 'list', title: 'Discover tools through one gateway', short: 'Discover tools', about: 'AegisTrace lists tools from two registered HTTP MCP endpoints.', request: 'The agent asks AegisTrace which tools are available.', checking: 'The gateway collects and names tools from both demo endpoints.', outcome: 'Listed. The agent sees one MCP connection with tools from both endpoints.', detail: 'The directory tool has a server prefix so its destination is unambiguous.', tone: 'allow' },
+  { action: 'directory', title: 'Route a call and protect its result', short: 'Route + protect', about: 'A named directory tool runs through the gateway, which protects its response.', request: 'The agent calls directory__lookup_contact.', checking: 'AegisTrace checks policy, routes the call, and inspects the result.', outcome: 'Allowed. The directory result reaches the agent with its email redacted.', detail: 'The synthetic contact came from the second MCP endpoint.', tone: 'protect' },
+  { action: 'blocked', title: 'A disallowed call stops at the gateway', short: 'Block a call', about: 'Policy prevents a tool call from reaching its MCP endpoint.', request: 'The agent tries blocked_status.', checking: 'AegisTrace evaluates the tool name, role, and active policy.', outcome: 'Blocked. The downstream tool was never called.', detail: 'The denial is recorded before any downstream action.', tone: 'block' },
+  { action: 'approval', title: 'A sensitive call needs a reviewer', short: 'Approve a call', about: 'A separate demo reviewer approves one exact request.', request: 'The agent calls approval_status.', checking: 'AegisTrace holds the request for a human decision.', reviewing: 'A separate reviewer approves this request.', outcome: 'Approved. The reviewed call continues once.', detail: 'A later sensitive call would need its own approval.', tone: 'review' },
+  { action: 'trace', title: 'Inspect the recorded call path', short: 'Inspect ledger', about: 'A reviewer reads the calls and decisions saved during this session.', request: 'The reviewer opens the activity ledger.', checking: 'AegisTrace retrieves the recorded authorization and outcomes.', outcome: 'Recorded. The named directory call and decisions are visible.', detail: 'The record shows what was called and what policy decided.', tone: 'record' },
+  { action: 'replay', title: 'Replay without calling tools again', short: 'Replay', about: 'Stored outcomes are analyzed without another MCP tool call.', request: 'The reviewer replays the recorded activity.', checking: 'AegisTrace analyzes stored events offline.', outcome: 'Reviewed. No tool was run again.', detail: 'Previous also revisits a result without creating another call.', tone: 'record' },
 ]
-const sceneIcons = { read: '↗', blocked: '×', secret: '✳', approval: '◎', trace: '≡', replay: '↺' }
+const sceneIcons = { identity: '◇', list: '≡', directory: '↗', blocked: '×', approval: '◎', trace: '☷', replay: '↺' }
 
 function confirmed(scene, response) {
   if (response?.status !== 200) return false
   const body = JSON.stringify(response.body ?? '')
-  if (scene.action === 'read') return body.includes('AegisTrace demo MCP server is ready')
+  if (scene.action === 'identity') return Boolean(response.body?.workspaceId && response.body?.role === 'DEVELOPER')
+  if (scene.action === 'list') {
+    const names = response.body?.result?.tools?.map(tool => tool.name) ?? []
+    return names.includes('read_status') && names.includes('directory__lookup_contact')
+  }
+  if (scene.action === 'directory') return body.includes('[REDACTED:EMAIL:') && !body.includes('demo@example.test')
   if (scene.action === 'blocked') return body.includes('Denied by policy')
-  if (scene.action === 'secret') return body.includes('[REDACTED:EMAIL:') && !body.includes('demo@example.test')
   if (scene.action === 'approval') return body.includes('Approved demo status')
-  if (scene.action === 'trace') return Array.isArray(response.body) && response.body.length > 0
+  if (scene.action === 'trace') return Array.isArray(response.body)
+    && response.body.some(event => event.payload?.details?.tool === 'directory__lookup_contact')
   if (scene.action === 'replay') return response.body?.mode === 'recorded'
   return false
 }
@@ -82,7 +88,7 @@ export default function Playground({ busy, startGuest, scenario }) {
     try {
       if (['request', 'checking', 'reviewing', 'result'].includes(phase)) {
         setPhase('overview')
-        await wait(reducedMotion ? 0 : 750)
+        await wait(reducedMotion ? 0 : 900)
         if (!active()) return
       }
       setIndex(target)
@@ -128,7 +134,7 @@ export default function Playground({ busy, startGuest, scenario }) {
     operationRef.current = true
     setRunning(true)
     setPhase('overview')
-    await wait(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750)
+    await wait(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900)
     operationRef.current = false
     setRunning(false)
   }
@@ -139,7 +145,7 @@ export default function Playground({ busy, startGuest, scenario }) {
       operationRef.current = true
       setRunning(true)
       setPhase('complete')
-      await wait(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750)
+      await wait(window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900)
       operationRef.current = false
       setRunning(false)
       return
@@ -160,31 +166,31 @@ export default function Playground({ busy, startGuest, scenario }) {
 
   return <section className="section page story-page">
     <div className="story-intro">
-      <div className="story-intro-copy"><span className="eyebrow">INTERACTIVE PRODUCT TOUR</span><h1>See the decision behind every agent action.</h1><p className="intro">Move through six live examples at your own pace. Open each step to see the request, what AegisTrace checks, and the confirmed result.</p><div className="story-intro-meta"><span>6 actions</span><span>15-minute session</span><span>No account needed</span></div><div className="story-start"><button className="primary" disabled={running || busy} onClick={begin}>{running ? 'Preparing…' : prepared ? 'Restart tour ↗' : isError ? 'Try again ↗' : 'Start the demo ↗'}</button><span>Controlled sample data</span></div></div>
-      <div className="story-flow" aria-label="Agent requests pass through AegisTrace before a tool can run"><div className="story-flow-unit"><small>01 / REQUEST</small><strong>Agent</strong><span>Asks to use a tool</span></div><b aria-hidden="true">→</b><div className="story-flow-unit story-flow-control"><small>02 / DECISION</small><strong>AegisTrace</strong><span>Checks and records</span></div><b aria-hidden="true">→</b><div className="story-flow-unit"><small>03 / RESULT</small><strong>Tool</strong><span>Runs only if allowed</span></div></div>
+      <div className="story-intro-copy"><span className="eyebrow">INTERACTIVE PRODUCT TOUR</span><h1>See the decision behind every agent action.</h1><p className="intro">Move through seven live steps at your own pace. Open each step to see the request, what AegisTrace checks, and the confirmed result.</p><div className="story-intro-meta"><span>7 steps</span><span>15-minute session</span><span>No account needed</span></div><div className="story-start"><button className="primary" disabled={running || busy} onClick={begin}>{running ? 'Preparing…' : prepared ? 'Restart tour ↗' : isError ? 'Try again ↗' : 'Start the demo ↗'}</button><span>Controlled sample data</span></div><div className="story-local-path" role="note"><strong>LOCAL CONNECTOR · ILLUSTRATIVE</strong><p>On your computer, the connector can start local npx MCP servers. It asks AegisTrace before each tool call and reports the outcome afterward. This browser tour uses hosted HTTP MCP endpoints.</p></div></div>
+      <div className="story-flow" aria-label="Agent requests pass through AegisTrace before a tool can run"><div className="story-flow-unit"><small>01 / REQUEST</small><strong>Guest agent</strong><span>One MCP connection</span></div><b aria-hidden="true">→</b><div className="story-flow-unit story-flow-control"><small>02 / DECISION</small><strong>AegisTrace</strong><span>Authenticates, checks, records</span></div><b aria-hidden="true">→</b><div className="story-flow-unit"><small>03 / RESULT</small><strong>MCP services</strong><span>Named tools run if allowed</span></div></div>
     </div>
 
     <div ref={playerRef} className={'story-player story-journey phase-' + phase + ' tone-' + scene.tone + (focused ? ' is-focused' : '')} aria-label="Animated AegisTrace product demonstration">
-      <div className="story-player-top"><span><i className="story-live-dot" /> LIVE PRODUCT DEMO</span><span>{isComplete ? 'TOUR COMPLETE' : focused ? `STEP ${String(index + 1).padStart(2, '0')} / 06` : completed ? `${completed} OF 6 CONFIRMED` : 'READY TO BEGIN'}</span></div>
+      <div className="story-player-top"><span><i className="story-live-dot" /> LIVE PRODUCT DEMO</span><span>{isComplete ? 'TOUR COMPLETE' : focused ? `STEP ${String(index + 1).padStart(2, '0')} / 07` : completed ? `${completed} OF 7 CONFIRMED` : 'READY TO BEGIN'}</span></div>
       <div className="story-progress" aria-hidden="true"><span style={{ width: `${completed / scenes.length * 100}%` }} /></div>
-      <div className="journey-header"><span>{focused ? `ACTION ${String(index + 1).padStart(2, '0')} / 06` : 'THE COMPLETE FLOW'}</span><h2>{focused ? scene.title : isComplete ? 'All six actions confirmed.' : 'Six actions, one clear sequence.'}</h2><p>{focused ? scene.request : isComplete ? 'Use Previous to revisit a confirmed result without running it again.' : 'All steps are shown below. Use Next when you are ready to run the first one.'}</p></div>
+      <div className="journey-header"><span>{focused ? `ACTION ${String(index + 1).padStart(2, '0')} / 07` : 'THE COMPLETE FLOW'}</span><h2>{focused ? scene.title : isComplete ? 'All seven steps confirmed.' : 'Seven steps, one guarded MCP connection.'}</h2><p>{focused ? scene.request : isComplete ? 'Use Previous to revisit a confirmed result without running it again.' : 'All steps are shown below. Use Next when you are ready to run the first one.'}</p></div>
       <div className="journey-stage">
         <div className="journey-viewport">
           <div className="journey-track" style={{ '--focus-offset': `${index * 164 + 75}px` }}>
             {scenes.map((step, position) => <div key={step.action} className={'journey-node' + (focused && position === index ? ' current' : '') + (position < completed ? ' done' : '')}>
-              <span className="journey-node-number">{String(position + 1).padStart(2, '0')} / 06</span><span className="journey-node-icon" aria-hidden="true">{position < completed ? '✓' : sceneIcons[step.action]}</span><strong>{step.short}</strong><small>{position < completed ? 'Confirmed' : focused && position === index ? 'In progress' : 'Up next'}</small>
+              <span className="journey-node-number">{String(position + 1).padStart(2, '0')} / 07</span><span className="journey-node-icon" aria-hidden="true">{position < completed ? '✓' : sceneIcons[step.action]}</span><strong>{step.short}</strong><small>{position < completed ? 'Confirmed' : focused && position === index ? 'In progress' : 'Up next'}</small>
             </div>)}
           </div>
         </div>
         <div className={'journey-detail' + (focused ? ' open' : '')} aria-live="polite">
-          {focused && <><div className="journey-detail-head"><span>STEP {String(index + 1).padStart(2, '0')} / 06</span><span className={'journey-state' + (isResult ? ' confirmed' : '')}>{stateLabel}</span></div><h3>{scene.title}</h3><div className="journey-detail-row"><small>WHAT THIS STEP DOES</small><p>{scene.about}</p></div><div className="journey-detail-row"><small>{isResult ? 'LIVE OUTCOME' : 'HAPPENING NOW'}</small><p>{activity}</p></div>{isResult && <p className="journey-detail-note">{scene.detail}</p>}</>}
+          {focused && <><div className="journey-detail-head"><span>STEP {String(index + 1).padStart(2, '0')} / 07</span><span className={'journey-state' + (isResult ? ' confirmed' : '')}>{stateLabel}</span></div><h3>{scene.title}</h3><div className="journey-detail-row"><small>WHAT THIS STEP DOES</small><p>{scene.about}</p></div><div className="journey-detail-row"><small>{isResult ? 'LIVE OUTCOME' : 'HAPPENING NOW'}</small><p>{activity}</p></div>{isResult && <p className="journey-detail-note">{scene.detail}</p>}</>}
         </div>
       </div>
-      <div className="journey-map" aria-label="All six demo steps">{scenes.map((step, position) => <div key={step.action} className={'journey-map-step' + (position < completed ? ' done' : '') + (focused && position === index ? ' current' : '')}><i />{step.short}</div>)}</div>
+      <div className="journey-map" aria-label="All seven demo steps">{scenes.map((step, position) => <div key={step.action} className={'journey-map-step' + (position < completed ? ' done' : '') + (focused && position === index ? ' current' : '')}><i />{step.short}</div>)}</div>
       <div className="journey-controls"><button type="button" className="secondary" onClick={previous} disabled={!prepared || running || busy || phase === 'overview' || phase === 'idle' || phase === 'starting'}>← Previous</button><span>{prepared ? 'Move at your own pace. Previous does not rerun a step.' : 'Start the demo to prepare a live workspace.'}</span><button type="button" className="primary" onClick={next} disabled={!prepared || running || busy || isComplete}>{nextLabel}</button></div>
       {isError && <p className="journey-error" role="alert">The live demo paused before confirming this result. {error} Please try again in a moment.</p>}
     </div>
 
-    <p className="story-footnote">This tour uses controlled tools and sample data. Each confirmed outcome comes from the live AegisTrace services, including policy checks, approval, data protection, activity records, and replay.</p>
+    <p className="story-footnote">The seven steps use live hosted MCP endpoints and controlled sample data. The local npx connector path above is illustrative; this browser does not run tools on your computer.</p>
   </section>
 }

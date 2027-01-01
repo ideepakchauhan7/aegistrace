@@ -42,6 +42,15 @@ docker compose up --build
 
 Open **<http://localhost:3000>** and start the demo. The gateway runs at <http://localhost:8080>.
 
+## Connect an agent
+
+The [MCP connector](connector/README.md) presents one AegisTrace MCP connection to an
+agent. It supports a locally run gateway or a hosted gateway with an agent credential.
+It can also start local stdio MCP servers, request a gateway decision before each local
+tool call, and report the outcome. Administrators can register additional reachable
+HTTP MCP servers in the Console. The connector package is not yet published to npm;
+use it from a source checkout for now.
+
 ## What you can do
 
 - **Enforce** workspace policies before an agent reaches a tool.

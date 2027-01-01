@@ -75,6 +75,7 @@ services:
       MCP_DOWNSTREAM_URL: http://demo-mcp-server:8081/mcp
       MCP_DOWNSTREAM_ALLOWED_HOSTS: ${MCP_DOWNSTREAM_ALLOWED_HOSTS:-demo-mcp-server}
       MCP_DOWNSTREAM_BEARER_TOKEN: ${MCP_DOWNSTREAM_BEARER_TOKEN:-}
+      MCP_SERVER_ALLOWED_ORIGINS: http://localhost:${FRONTEND_PORT:-3000},http://127.0.0.1:${FRONTEND_PORT:-3000}
     ports:
       - "127.0.0.1:${GATEWAY_PORT:-8080}:8080"
     depends_on:

@@ -21,6 +21,7 @@ import io.modelcontextprotocol.modern.server.feature.McpSyncToolRepository;
 import io.modelcontextprotocol.modern.server.feature.ToolsPage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.concurrent.TimeUnit;
@@ -30,6 +31,7 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
     private static final Logger LOG = LoggerFactory.getLogger(DownstreamToolRepository.class);
 
     private final Function<AuthenticatedActor, McpSyncClient> downstreamFor;
+    private final Function<AuthenticatedActor, Map<String, McpSyncClient>> namedDownstreams;
     private final IdentityAccess access;
     private final PolicyEvaluator policies;
     private final SensitiveDataProtection sensitiveData;
@@ -40,14 +42,23 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
     public DownstreamToolRepository(McpSyncClient downstream, IdentityAccess access, PolicyEvaluator policies,
                                     SensitiveDataProtection sensitiveData, ExecutionService execution,
                                     ApprovalService approvals, LedgerService ledger) {
-        this(actor -> downstream, access, policies, sensitiveData, execution, approvals, ledger);
+        this(actor -> downstream, actor -> Map.of(), access, policies, sensitiveData, execution, approvals, ledger);
     }
 
     public DownstreamToolRepository(Function<AuthenticatedActor, McpSyncClient> downstreamFor,
                                     IdentityAccess access, PolicyEvaluator policies,
                                     SensitiveDataProtection sensitiveData, ExecutionService execution,
                                     ApprovalService approvals, LedgerService ledger) {
+        this(downstreamFor, actor -> Map.of(), access, policies, sensitiveData, execution, approvals, ledger);
+    }
+
+    public DownstreamToolRepository(Function<AuthenticatedActor, McpSyncClient> downstreamFor,
+                                    Function<AuthenticatedActor, Map<String, McpSyncClient>> namedDownstreams,
+                                    IdentityAccess access, PolicyEvaluator policies,
+                                    SensitiveDataProtection sensitiveData, ExecutionService execution,
+                                    ApprovalService approvals, LedgerService ledger) {
         this.downstreamFor = downstreamFor;
+        this.namedDownstreams = namedDownstreams;
         this.access = access;
         this.policies = policies;
         this.sensitiveData = sensitiveData;
@@ -61,22 +72,51 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
         if (cursor != null) {
             throw McpException.invalidParams("Unknown tool-list cursor");
         }
-        var tools = downstreamFor.apply(access.current()).listTools().list().tools();
+        var actor = access.current();
+        java.util.List<Tool> tools = new java.util.ArrayList<>(downstreamFor.apply(actor).listTools().list().tools());
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (Tool tool : tools) {
+            if (!names.add(tool.name())) throw McpException.invalidParams("Duplicate MCP tool name");
+        }
+        for (var entry : namedDownstreams.apply(actor).entrySet()) {
+            for (Tool tool : entry.getValue().listTools().list().tools()) {
+                String publicName = entry.getKey() + "__" + tool.name();
+                if (!names.add(publicName)) throw McpException.invalidParams("Duplicate MCP tool name");
+                tools.add(new Tool(publicName, tool.title(), tool.description(),
+                        tool.inputSchema(), tool.outputSchema(), tool.annotations(), tool.meta(), tool.icons()));
+            }
+        }
         return ToolsPage.of(tools);
     }
 
     @Override
     public McpSyncTool find(McpRequestContext context, String name) {
-        McpSyncClient downstream = downstreamFor.apply(access.current());
-        Tool tool = downstream.listTools().list().tools().stream()
-                .filter(candidate -> candidate.name().equals(name))
+        var actor = access.current();
+        McpSyncClient downstream = downstreamFor.apply(actor);
+        String targetName = name;
+        int delimiter = name.indexOf("__");
+        if (delimiter > 0) {
+            McpSyncClient named = namedDownstreams.apply(actor).get(name.substring(0, delimiter));
+            if (named != null) {
+                if (downstream.listTools().list().tools().stream().anyMatch(tool -> tool.name().equals(name))) {
+                    throw McpException.invalidParams("Ambiguous MCP tool name");
+                }
+                downstream = named;
+                targetName = name.substring(delimiter + 2);
+            }
+        }
+        final String downstreamToolName = targetName;
+        final McpSyncClient target = downstream;
+        Tool tool = target.listTools().list().tools().stream()
+                .filter(candidate -> candidate.name().equals(downstreamToolName))
                 .findFirst()
                 .orElse(null);
         if (tool == null) {
             return null;
         }
-        return McpSyncTool.of(tool, (requestContext, request) -> {
-            var actor = access.current();
+        Tool publicTool = name.equals(tool.name()) ? tool : new Tool(name, tool.title(), tool.description(),
+                tool.inputSchema(), tool.outputSchema(), tool.annotations(), tool.meta(), tool.icons());
+        return McpSyncTool.of(publicTool, (requestContext, request) -> {
             UUID actionId = UUID.randomUUID();
             if (!actor.canExecuteTools()) {
                 try {
@@ -86,9 +126,9 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
                 }
                 access.requireToolExecution();
             }
-            var decision = policies.evaluate(actor, tool.name(), request.arguments());
+            var decision = policies.evaluate(actor, name, request.arguments());
             try {
-                ledger.authorization(actor, actionId, tool.name(), decision);
+                ledger.authorization(actor, actionId, name, decision);
             } catch (RuntimeException ignored) {
                 return McpSyncResponse.result(error("Audit ledger unavailable"));
             }
@@ -107,7 +147,7 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
             if (decision.effect() == Effect.REQUIRE_APPROVAL) {
                 if (approvalValue == null) {
                     try {
-                        var pending = approvals.request(actor, tool.name(), request.arguments(), runId, decision);
+                        var pending = approvals.request(actor, name, request.arguments(), runId, decision);
                         return McpSyncResponse.result(reject(actor, actionId, "APPROVAL_PENDING",
                                 "Human approval required; approval ID " + pending.id()
                                         + "; expires " + pending.expiresAt()));
@@ -136,7 +176,7 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
             }
             if (approvalId != null) {
                 try {
-                    approvals.verify(actor, approvalId, tool.name(), request.arguments(), runId, decision);
+                    approvals.verify(actor, approvalId, name, request.arguments(), runId, decision);
                 } catch (ApprovalService.Rejected rejected) {
                     return McpSyncResponse.result(reject(actor, actionId, "APPROVAL_REJECTED",
                             rejected.getMessage()));
@@ -157,7 +197,7 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
             try {
                 if (approvalId != null) {
                     try {
-                        approvals.consume(actor, approvalId, tool.name(), request.arguments(), runId, decision);
+                        approvals.consume(actor, approvalId, name, request.arguments(), runId, decision);
                     } catch (ApprovalService.Rejected rejected) {
                         return McpSyncResponse.result(reject(actor, actionId, "APPROVAL_REJECTED",
                                 rejected.getMessage()));
@@ -167,14 +207,14 @@ public class DownstreamToolRepository implements McpSyncToolRepository {
                     }
                 }
                 try {
-                    ledger.intent(actor, actionId, tool.name(), request.arguments(), runId, approvalId, decision);
+                    ledger.intent(actor, actionId, name, request.arguments(), runId, approvalId, decision);
                 } catch (RuntimeException ignored) {
                     return McpSyncResponse.result(error("Audit ledger unavailable"));
                 }
                 long started = System.nanoTime();
                 CallToolResult safe;
                 try {
-                    CallToolResult response = downstream.tool(tool.name())
+                    CallToolResult response = target.tool(downstreamToolName)
                             .arguments(request.arguments())
                             .callTimeout(reservation.timeout())
                             .call();

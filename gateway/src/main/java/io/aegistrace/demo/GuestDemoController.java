@@ -32,7 +32,7 @@ public class GuestDemoController {
               - id: allow-status
                 priority: 10
                 effect: ALLOW
-                tools: [read_status, read_secret, read_injection, slow_call, fail_call]
+                tools: [read_status, read_secret, read_injection, slow_call, fail_call, directory__lookup_contact]
                 roles: [DEVELOPER]
               - id: deny-change
                 priority: 10
@@ -63,8 +63,8 @@ public class GuestDemoController {
         this.downstream = downstream;
         this.enabled = enabled;
         this.demoUrl = demoUrl;
-        if (enabled && demoUrl.isBlank()) {
-            throw new IllegalStateException("Guest demo requires AEGISTRACE_DEMO_DOWNSTREAM_URL");
+        if (enabled && !demoUrl.endsWith("/mcp")) {
+            throw new IllegalStateException("Guest demo requires AEGISTRACE_DEMO_DOWNSTREAM_URL ending in /mcp");
         }
     }
 
@@ -123,6 +123,7 @@ public class GuestDemoController {
                 "ADMINISTRATOR", "USER", false);
         policies.publish(admin, workspaceId, POLICY);
         downstream.configure(admin, demoUrl);
+        downstream.register(admin, "directory", demoUrl + "/directory");
         String developerToken = credentials.issue(tenantId, developerId, workspaceId, sessionId, expiresAt).token();
         String reviewerToken = credentials.issue(tenantId, reviewerId, workspaceId, sessionId, expiresAt).token();
         return new GuestSession(workspaceId, developerToken, reviewerToken, expiresAt, 80);
@@ -135,9 +136,10 @@ public class GuestDemoController {
                 ORDER BY expires_at LIMIT 20
                 """, (row, index) -> row.getObject(1, UUID.class));
         for (UUID tenant : expired) {
-            for (String table : List.of("ledger_event", "ledger_head", "approval_request",
+            for (String table : List.of("local_mcp_invocation", "ledger_event", "ledger_head", "approval_request",
                     "execution_reservation", "execution_run", "execution_agent_state",
                     "api_credential", "policy_version", "policy_set", "workspace_downstream",
+                    "workspace_mcp_server",
                     "workspace_membership", "principal", "workspace", "guest_session")) {
                 jdbc.update("DELETE FROM aegistrace." + table + " WHERE tenant_id = ?", tenant);
             }

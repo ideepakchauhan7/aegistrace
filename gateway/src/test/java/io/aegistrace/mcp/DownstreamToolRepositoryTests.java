@@ -74,6 +74,30 @@ class DownstreamToolRepositoryTests {
     }
 
     @Test
+    void routesNamedRemoteToolsThroughTheSamePolicyBoundary() {
+        authenticate("DEVELOPER");
+        McpSyncClient original = client(false);
+        McpSyncClient named = client(false);
+        java.util.concurrent.atomic.AtomicReference<String> evaluated = new java.util.concurrent.atomic.AtomicReference<>();
+        DownstreamToolRepository repository = new DownstreamToolRepository(actor -> original,
+                actor -> Map.of("github", named), new IdentityAccess(),
+                (actor, tool, args) -> {
+                    evaluated.set(tool);
+                    return new PolicyDecision(Effect.ALLOW, 1, "allow", "Allowed", null);
+                }, protection(), execution(), null, ledger());
+
+        assertThat(repository.list(null, null).tools()).extracting(Tool::name)
+                .containsExactly("read_status", "github__read_status");
+        McpSyncTool proxied = repository.find(null, "github__read_status");
+        assertThat(proxied.definition().name()).isEqualTo("github__read_status");
+        @SuppressWarnings("unchecked")
+        McpSyncResponse.Result<CallToolOutcome> response = (McpSyncResponse.Result<CallToolOutcome>) proxied.handler()
+                .call(null, CallToolRequest.builder("github__read_status").arguments(Map.of()).build());
+        assertThat(((CallToolResult) response.result()).isError()).isNotEqualTo(true);
+        assertThat(evaluated.get()).isEqualTo("github__read_status");
+    }
+
+    @Test
     void hidesDownstreamExceptionDetailsFromToolResult() {
         authenticate("DEVELOPER");
         DownstreamToolRepository repository = new DownstreamToolRepository(client(true), new IdentityAccess(),

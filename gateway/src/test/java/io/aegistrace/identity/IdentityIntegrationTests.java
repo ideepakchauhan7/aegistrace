@@ -110,6 +110,31 @@ class IdentityIntegrationTests {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void additionalMcpServersAreTenantScopedAndAdministratorManaged() throws Exception {
+        JsonNode first = provision("servers-first");
+        JsonNode second = provision("servers-second");
+        String admin = first.get("token").asText();
+        String otherAdmin = second.get("token").asText();
+        mvc.perform(post("/api/v1/mcp/servers").header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"github\",\"url\":\"http://localhost:9998/mcp\"}"))
+                .andExpect(status().isCreated());
+        mvc.perform(get("/api/v1/mcp/servers").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].name")
+                        .value("github"));
+        mvc.perform(get("/api/v1/mcp/servers").header("Authorization", "Bearer " + otherAdmin))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$").isEmpty());
+        mvc.perform(post("/api/v1/mcp/servers").header("Authorization", "Bearer " + admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"name\":\"metadata\",\"url\":\"http://169.254.169.254/latest\"}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(delete("/api/v1/mcp/servers/github").header("Authorization", "Bearer " + admin))
+                .andExpect(status().isNoContent());
+    }
+
     private JsonNode provision(String slug) throws Exception {
         String body = mvc.perform(post("/api/v1/tenants")
                         .header("Authorization", "Bearer " + BOOTSTRAP)
