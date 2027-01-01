@@ -8,16 +8,31 @@ spring:
   flyway:
     enabled: true
     default-schema: public
+  session:
+    store-type: jdbc
+    jdbc:
+      initialize-schema: never
+      table-name: aegistrace.spring_session
   threads:
     virtual:
       enabled: true
 
 server:
   shutdown: graceful
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${AEGISTRACE_SESSION_COOKIE_SECURE:true}
 
 aegistrace:
   bootstrap-token: ${AEGISTRACE_BOOTSTRAP_TOKEN:}
   edge-token: ${AEGISTRACE_EDGE_TOKEN:}
+  login:
+    google:
+      enabled: ${AEGISTRACE_GOOGLE_LOGIN_ENABLED:false}
   replay:
     url: ${AEGISTRACE_REPLAY_URL:}
     internal-token: ${AEGISTRACE_REPLAY_INTERNAL_TOKEN:}

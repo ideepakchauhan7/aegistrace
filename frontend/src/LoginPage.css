@@ -1,0 +1,20 @@
+.login-page { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr); align-items: center; gap: clamp(28px, 6vw, 96px); min-height: 70vh; }
+.login-copy h1 { max-width: 650px; }
+.login-copy > p { max-width: 550px; color: #625c58; font-size: 16px; line-height: 1.6; }
+.login-google { margin-top: 25px; text-decoration: none; }
+.google-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #4285f4; font: 700 16px var(--display); }
+.login-alternatives { display: grid; justify-items: start; gap: 8px; margin-top: 21px; }
+.login-error, .login-unavailable { margin: 20px 0 0; padding: 12px 15px; border-left: 3px solid var(--orange); background: #fff3ec; color: #793719; }
+.login-flow { display: grid; gap: 12px; }
+.login-flow > div { padding: 21px; border: 1px solid #e8ddd6; border-radius: 12px; background: #fff; }
+.login-flow span { display: inline-block; margin-right: 14px; color: var(--orange); font: 11px var(--mono); }
+.login-flow strong { font: 600 17px var(--display); }
+.login-flow p { margin: 10px 0 0 30px; color: #716b66; font-size: 13px; }
+.console-signed-in { display: flex; align-items: center; gap: 20px; margin: 18px 0; font-size: 13px; }
+.hosted-agent-card { margin: 20px 0; }
+.hosted-agent-card label { display: block; margin: 18px 0 12px; font-size: 12px; font-weight: 700; }
+.hosted-agent-card input { display: block; width: min(100%, 560px); margin-top: 7px; padding: 11px 12px; border: 1px solid #aaa5a0; background: #fff; color: var(--ink); font: 12px var(--mono); }
+.issued-agent { margin-top: 22px; padding: 20px; border: 1px solid #f4c3ac; border-radius: 10px; background: #fff7f2; }
+.issued-agent > input { width: min(100%, 720px); margin-bottom: 10px; }
+.issued-agent .code { overflow-x: auto; }
+@media (max-width: 850px) { .login-page { grid-template-columns: 1fr; } }

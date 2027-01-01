@@ -52,6 +52,9 @@ HTTP MCP servers in the Console. Install the published connector in your agent's
 Node.js project with `npm i aegistrace-mcp`, then configure the agent as described in
 the [connector guide](connector/README.md).
 
+Hosted operators can enable [Google sign-in](docs/hosted-google-login.md). Each signed-in
+user receives a private workspace and can issue an agent credential in the Console.
+
 ## What you can do
 
 - **Enforce** workspace policies before an agent reaches a tool.

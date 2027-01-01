@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-export default function McpServers({ token, busy, call }) {
+export default function McpServers({ authorized, busy, call }) {
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [servers, setServers] = useState([])
@@ -25,14 +25,14 @@ export default function McpServers({ token, busy, call }) {
   return <div id="console-http-servers" className="card">
     <h3>Hosted HTTP MCP servers</h3>
     <p>Register each reachable HTTP MCP endpoint by name. Its tools appear to the agent as <code>server__tool</code>. Local npx servers belong in the connector's config file above.</p>
-    <div className="console-actions"><button className="text-button" disabled={busy || !token} onClick={list}>List servers →</button></div>
+    <div className="console-actions"><button className="text-button" disabled={busy || !authorized} onClick={list}>List servers →</button></div>
     {servers.map(server => <div key={server.name} className="console-actions">
       <code>{server.name} — {server.url}</code>
-      <button className="text-button" disabled={busy || !token} onClick={() => remove(server.name)}>Remove</button>
+      <button className="text-button" disabled={busy || !authorized} onClick={() => remove(server.name)}>Remove</button>
     </div>)}
     <label>Server name<input value={name} onChange={event => setName(event.target.value)} placeholder="e.g. github" aria-label="MCP server name" /></label>
     <label>HTTP MCP endpoint<input type="url" value={url} onChange={event => setUrl(event.target.value)} placeholder="https://approved-host.example/mcp" aria-label="MCP server URL" /></label>
     <p>The AegisTrace operator must allowlist the endpoint host before registration.</p>
-    <button className="text-button" disabled={busy || !token || !name || !url} onClick={register}>Register server →</button>
+    <button className="text-button" disabled={busy || !authorized || !name || !url} onClick={register}>Register server →</button>
   </div>
 }

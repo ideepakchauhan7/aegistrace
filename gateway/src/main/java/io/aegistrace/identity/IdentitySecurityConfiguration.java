@@ -5,7 +5,9 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.UUID;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.List;
@@ -15,19 +17,30 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.core.annotation.Order;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 @Configuration
 public class IdentitySecurityConfiguration {
 
     @Bean
+    CsrfTokenRepository browserCsrfRepository() {
+        return new HttpSessionCsrfTokenRepository();
+    }
+
+    @Bean
+    @Order(2)
     SecurityFilterChain securityFilterChain(HttpSecurity http, CredentialService credentials,
+                                            HostedGoogleAccountService accounts,
+                                            CsrfTokenRepository browserCsrfRepository,
                                             @Value("${aegistrace.bootstrap-token}") String bootstrapToken,
                                             @Value("${aegistrace.edge-token:}") String edgeToken)
             throws Exception {
@@ -37,12 +50,24 @@ public class IdentitySecurityConfiguration {
         if (!edgeToken.isEmpty() && edgeToken.length() < 32) {
             throw new IllegalStateException("AEGISTRACE_EDGE_TOKEN must contain at least 32 characters");
         }
-        http.csrf(AbstractHttpConfigurer::disable)
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        http.csrf(csrf -> csrf.csrfTokenRepository(browserCsrfRepository)
+                        .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
+                        .sessionAuthenticationStrategy((authentication, request, response) -> { })
+                        .requireCsrfProtectionMatcher(request -> {
+                            String method = request.getMethod();
+                            if ("GET".equals(method) || "HEAD".equals(method)
+                                    || "OPTIONS".equals(method) || "TRACE".equals(method)
+                                    || request.getHeader("Authorization") != null) return false;
+                            HttpSession session = request.getSession(false);
+                            return session != null && session.getAttribute(HostedGoogleAccountService.SESSION_ACCOUNT_ID) != null;
+                        }))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+                        .sessionAuthenticationStrategy((authentication, request, response) -> { }))
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/api/v1/status").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/demo/sessions").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/auth/session").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/tenants").hasAuthority("PLATFORM_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/runs").hasAuthority("WORKSPACE_MEMBER")
@@ -61,14 +86,14 @@ public class IdentitySecurityConfiguration {
                         .authenticationEntryPoint((request, response, exception) -> response.sendError(401))
                         .accessDeniedHandler((request, response, exception) -> response.sendError(403)))
                 .addFilterBefore(new EdgeFilter(edgeToken), UsernamePasswordAuthenticationFilter.class)
-                .addFilterBefore(new BearerFilter(credentials, bootstrapToken), UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(new BearerFilter(credentials, accounts, bootstrapToken), UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 
-    private static final class EdgeFilter extends OncePerRequestFilter {
+    static final class EdgeFilter extends OncePerRequestFilter {
         private final byte[] expected;
 
-        private EdgeFilter(String token) {
+        EdgeFilter(String token) {
             this.expected = token.getBytes(StandardCharsets.UTF_8);
         }
 
@@ -88,10 +113,13 @@ public class IdentitySecurityConfiguration {
 
     private static final class BearerFilter extends OncePerRequestFilter {
         private final CredentialService credentials;
+        private final HostedGoogleAccountService accounts;
         private final byte[] bootstrapToken;
 
-        private BearerFilter(CredentialService credentials, String bootstrapToken) {
+        private BearerFilter(CredentialService credentials, HostedGoogleAccountService accounts,
+                             String bootstrapToken) {
             this.credentials = credentials;
+            this.accounts = accounts;
             this.bootstrapToken = bootstrapToken.getBytes(StandardCharsets.UTF_8);
         }
 
@@ -99,21 +127,30 @@ public class IdentitySecurityConfiguration {
         protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
                 throws ServletException, IOException {
             String authorization = request.getHeader("Authorization");
+            AuthenticatedActor actor = null;
             if (authorization != null && authorization.startsWith("Bearer ") && authorization.length() > 7) {
                 String token = authorization.substring(7);
-                AuthenticatedActor actor = MessageDigest.isEqual(bootstrapToken, token.getBytes(StandardCharsets.UTF_8))
+                actor = MessageDigest.isEqual(bootstrapToken, token.getBytes(StandardCharsets.UTF_8))
                         ? AuthenticatedActor.platformAdministrator()
                         : credentials.authenticate(token);
-                if (actor != null) {
-                    var authorities = actor.platform()
-                            ? List.of(new SimpleGrantedAuthority("PLATFORM_ADMIN"))
-                            : List.of(new SimpleGrantedAuthority("WORKSPACE_MEMBER"),
-                                    new SimpleGrantedAuthority("ROLE_" + actor.role()),
-                                    new SimpleGrantedAuthority("ADMINISTRATOR".equals(actor.role())
-                                            ? "TENANT_ADMIN" : "TENANT_MEMBER"));
-                    SecurityContextHolder.getContext().setAuthentication(
-                            new UsernamePasswordAuthenticationToken(actor, null, authorities));
+            } else if (authorization == null && request.getRequestURI().startsWith("/api/v1/")) {
+                HttpSession session = request.getSession(false);
+                Object accountId = session == null ? null
+                        : session.getAttribute(HostedGoogleAccountService.SESSION_ACCOUNT_ID);
+                if (accountId instanceof UUID id) {
+                    HostedGoogleAccountService.Account account = accounts.byId(id);
+                    if (account != null) actor = account.actor();
                 }
+            }
+            if (actor != null) {
+                var authorities = actor.platform()
+                        ? List.of(new SimpleGrantedAuthority("PLATFORM_ADMIN"))
+                        : List.of(new SimpleGrantedAuthority("WORKSPACE_MEMBER"),
+                                new SimpleGrantedAuthority("ROLE_" + actor.role()),
+                                new SimpleGrantedAuthority("ADMINISTRATOR".equals(actor.role())
+                                        ? "TENANT_ADMIN" : "TENANT_MEMBER"));
+                SecurityContextHolder.getContext().setAuthentication(
+                        new UsernamePasswordAuthenticationToken(actor, null, authorities));
             }
             chain.doFilter(request, response);
         }
