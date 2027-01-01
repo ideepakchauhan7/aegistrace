@@ -27,6 +27,8 @@ then issue an `AGENT` credential in the Console. The local MCP URL is normally
 
 ## Connect to a local or hosted gateway
 
+The MCP client configuration below downloads the connector through `npx`; no separate npm installation is needed.
+
 Give the agent process `AEGISTRACE_TOKEN` through its environment or secret manager.
 Do not place it in command arguments or a shared MCP configuration file. The token
 identifies the principal and workspace on every HTTP request. Set the URL to the

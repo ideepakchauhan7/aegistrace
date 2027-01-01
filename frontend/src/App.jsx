@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import Playground from './Playground.jsx'
 import McpServers from './McpServers.jsx'
+import Terminal from './Terminal.jsx'
 
 const GITHUB = 'https://github.com/ideepakchauhan7/aegistrace'
-const nav = [['home', 'Overview'], ['playground', 'Live demo'], ['architecture', 'Architecture'], ['docs', 'Docs'], ['benchmarks', 'Benchmarks'], ['console', 'Console']]
+const nav = [['home', 'Overview'], ['playground', 'Live demo'], ['architecture', 'Architecture'], ['docs', 'Docs'], ['benchmarks', 'Benchmarks'], ['connect', 'Connect'], ['console', 'Console']]
 const docGroups = [
   {
     title: 'GET STARTED',
@@ -32,9 +33,9 @@ const docGroups = [
 ]
 const docsTabs = {
   start: {
-    title: 'Start with a local workspace',
-    description: 'Run AegisTrace on your computer, then create a workspace for your agents.',
-    command: 'npm ci --prefix connector\nnode connector/bin/aegistrace-mcp.mjs local up --source .',
+    title: 'Connect through AegisTrace',
+    description: 'Choose a local or hosted gateway, then configure one MCP connection in your agent.',
+    command: 'npx -y aegistrace-mcp local up --source .',
     target: 'docs-quickstart',
   },
   protect: {
@@ -170,6 +171,12 @@ export default function App() {
         <section className="section dark-band"><div><Label>OPEN SOURCE INFRASTRUCTURE</Label><h2>Built for a real integration path.</h2><p>Java owns the gateway and authorization boundary. Python handles offline replay and evaluation. PostgreSQL holds the execution record.</p></div><button className="secondary" onClick={() => go('architecture')}>Explore architecture →</button></section>
       </>}
       {page === 'playground' && <Playground busy={busy} startGuest={startGuest} scenario={scenario} />}
+      {page === 'connect' && <section className="section page connect-page">
+        <Label>AGENT SETUP</Label>
+        <h1>Connect your agent.</h1>
+        <p className="intro">Choose where AegisTrace runs, install the connector, and configure your MCP client. Local and hosted gateways have different setup requirements.</p>
+        <AgentSetup connected={Boolean(workspace)} onOpenConsole={() => go('console')} />
+      </section>}
       {page === 'architecture' && <section className="hero architecture-page">
         <div className="architecture-page-heading"><Label>ARCHITECTURE</Label><h1>How AegisTrace Works</h1></div>
         <div className="architecture-diagram" role="group" aria-label="AI agent requests pass through the AegisTrace gateway to an authorized tool. Decisions are recorded for offline review and replay.">
@@ -237,20 +244,20 @@ export default function App() {
               <span>{docsTab === 'start' ? 'QUICKSTART' : docsTab === 'protect' ? 'TOOL SAFETY' : 'ACTIVITY'}</span>
               <h3>{activeDocsTab.title}</h3>
               <p>{activeDocsTab.description}</p>
-              <Code>{activeDocsTab.command}</Code>
+              {docsTab === 'start' ? <Terminal command={activeDocsTab.command} /> : <Code>{activeDocsTab.command}</Code>}
               <button className="docs-panel-link" onClick={() => goToDocsTarget(activeDocsTab.target)}>Read this guide <span>→</span></button>
             </div>
           </section>
 
           <section className="docs-detail" id="docs-quickstart">
-            <div className="docs-section-heading"><div><Label>QUICKSTART</Label><h2>Start in three steps.</h2></div></div>
+            <div className="docs-section-heading"><div><Label>QUICKSTART</Label><h2>Connect in three steps.</h2></div></div>
             <div className="docs-steps">
-              <Card id="docs-step-run"><small>01 / START</small><h3>Start AegisTrace</h3><p>From a source checkout, install the connector and start the full local stack. The command creates private local secrets on first use.</p><Code>{'npm ci --prefix connector\nnode connector/bin/aegistrace-mcp.mjs local up --source .'}</Code></Card>
-              <Card id="docs-step-tenant"><small>02 / WORKSPACE</small><h3>Create a workspace</h3><p>Create your workspace. Save the administrator token from the response.</p><Code>{'curl -X POST http://localhost:8080/api/v1/tenants \\\n  -H "Authorization: Bearer $AEGISTRACE_BOOTSTRAP_TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"slug":"demo","name":"Demo","adminName":"Admin"}\''}</Code></Card>
+              <Card id="docs-step-run"><small>01 / LOCAL GATEWAY</small><h3>Start AegisTrace</h3><p>From an AegisTrace source checkout, start the local stack with Docker Compose. Hosted users can skip this step and open Connect.</p><Terminal command="npx -y aegistrace-mcp local up --source ." /></Card>
+              <Card id="docs-step-tenant"><small>02 / WORKSPACE</small><h3>Create a workspace</h3><p>Create your workspace. Save the administrator token from the response.</p><Terminal command={'curl -X POST http://localhost:8080/api/v1/tenants \\\n  -H "Authorization: Bearer $AEGISTRACE_BOOTSTRAP_TOKEN" \\\n  -H "Content-Type: application/json" \\\n  -d \'{"slug":"demo","name":"Demo","adminName":"Admin"}\''} /></Card>
               <Card id="docs-step-policy"><small>03 / ALLOW A TOOL</small><h3>Publish a rule</h3><p>Use this example rule to allow the demo status tool.</p><Code>{policy}</Code><p>Send it to <code>POST /api/v1/policies/workspaces/{'{workspaceId}'}/versions</code>.</p></Card>
             </div>
-            <p className="docs-next-step">Then open the Console to issue an agent credential, register MCP servers, publish a policy, and configure one AegisTrace connection.</p>
-            <button className="docs-panel-link" onClick={() => go('console')}>Open setup guide <span>→</span></button>
+            <p className="docs-next-step">Then open Connect for local or hosted instructions. Use the Workspace Console to issue an agent credential, register MCP servers, and publish a policy.</p>
+            <button className="docs-panel-link" onClick={() => go('connect')}>Open Connect guide <span>→</span></button>
           </section>
 
           <section className="docs-detail" id="docs-security">
@@ -274,7 +281,7 @@ export default function App() {
         </div>
       </div>}
       {page === 'benchmarks' && <section className="section page"><Label>BENCHMARKS & EVIDENCE</Label><h1>Measurements need provenance.</h1><p className="intro">These results came from an isolated Compose stack on a shared local host. Raw requests, observations, environment settings, and reproduction commands are in the repository.</p><div className="grid three"><Card><strong className="big">50k</strong><h3>Gateway requests</h3><p>500 concurrent workers; 314.97 requests/second and zero recorded request errors.</p></Card><Card><strong className="big">8.37s</strong><h3>Gateway p99</h3><p>The direct demo server p99 was 6.84s. The difference includes auth, database, policy, ledger, and proxy work.</p></Card><Card><strong className="big">270/270</strong><h3>Controlled cases</h3><p>Nine synthetic security categories matched expectations, including 90 benign controls.</p></Card></div><div className="notice">These deterministic demo results do not establish production capacity or broad security. Prompt injection cases measure blocked follow-up tool calls, not prompt detection.</div><a className="text-button" href={GITHUB + '/tree/main/benchmarks/results'} target="_blank" rel="noreferrer">Inspect raw results and methods ↗</a></section>}
-      {page === 'console' && <section className="section page"><Label>DEVELOPER CONSOLE</Label><h1>Connect an agent to AegisTrace.</h1><p className="intro">Start with a workspace administrator credential, then follow the setup guide below. The credential stays in this page's memory; role checks remain at the gateway.</p><Credential token={token} setToken={setToken} /><div className="console-actions"><button className="primary" disabled={busy} onClick={me}>Connect workspace</button><button className="secondary" disabled={busy} onClick={() => requireToken() && call('/api/v1/approvals')}>Approval inbox</button><button className="secondary" disabled={busy} onClick={() => requireToken() && call('/api/v1/ledger/verify')}>Verify ledger</button><button className="secondary" disabled={busy} onClick={() => scenario('trace')}>Trace explorer</button><button className="secondary" disabled={busy} onClick={() => scenario('replay')}>Replay lab</button></div>{workspace && <Card><h3>Current identity</h3><Code>{JSON.stringify(workspace, null, 2)}</Code></Card>}<Result output={output} /><AgentSetup connected={Boolean(workspace)} /><div className="grid two">
+      {page === 'console' && <section className="section page"><Label>WORKSPACE CONSOLE</Label><h1>Manage your workspace.</h1><p className="intro">Connect with a workspace administrator credential to manage identities, tools, policies, approvals, and activity. For agent connection instructions, open Connect.</p><Credential token={token} setToken={setToken} /><div className="console-actions"><button className="primary" disabled={busy} onClick={me}>Connect workspace</button><button className="secondary" onClick={() => go('connect')}>Connect an agent</button><button className="secondary" disabled={busy} onClick={() => requireToken() && call('/api/v1/approvals')}>Approval inbox</button><button className="secondary" disabled={busy} onClick={() => requireToken() && call('/api/v1/ledger/verify')}>Verify ledger</button><button className="secondary" disabled={busy} onClick={() => scenario('trace')}>Trace explorer</button><button className="secondary" disabled={busy} onClick={() => scenario('replay')}>Replay lab</button></div>{workspace && <Card><h3>Current identity</h3><Code>{JSON.stringify(workspace, null, 2)}</Code></Card>}<Result output={output} /><div className="grid two">
         <Card><h3>Workspaces</h3><p>Tenant administrators can list and create workspaces.</p><button className="text-button" disabled={busy} onClick={() => requireToken() && call('/api/v1/workspaces')}>List workspaces →</button><input value={workspaceSlug} onChange={event => setWorkspaceSlug(event.target.value)} placeholder="new-workspace-slug" aria-label="Workspace slug" /><button className="text-button" disabled={busy || !workspaceSlug} onClick={() => requireToken() && call('/api/v1/workspaces', { method: 'POST', body: JSON.stringify({ slug: workspaceSlug, name: workspaceSlug }) })}>Create workspace →</button></Card>
         <Card id="console-agent-credentials"><h3>Agents and credentials</h3><p>Issue a scoped credential for an agent or user. Copy the returned token once.</p><input value={memberName} onChange={event => setMemberName(event.target.value)} placeholder="principal name" aria-label="Principal name" /><select value={memberKind} onChange={event => setMemberKind(event.target.value)} aria-label="Principal kind"><option>AGENT</option><option>USER</option></select><select value={memberRole} onChange={event => setMemberRole(event.target.value)} aria-label="Workspace role"><option>DEVELOPER</option><option>SECURITY_REVIEWER</option><option>AUDITOR</option><option>ADMINISTRATOR</option></select><button className="text-button" disabled={busy || !workspace || !memberName} onClick={() => requireToken() && call('/api/v1/memberships', { method: 'POST', body: JSON.stringify({ workspaceId: workspace.workspaceId, name: memberName, kind: memberKind, role: memberRole }) })}>Issue credential →</button><input value={credentialId} onChange={event => setCredentialId(event.target.value)} placeholder="credential UUID to revoke" aria-label="Credential ID" /><button className="text-button" disabled={busy || !credentialId} onClick={() => requireToken() && call('/api/v1/credentials/' + encodeURIComponent(credentialId), { method: 'DELETE' })}>Revoke credential →</button></Card>
         <Card id="console-policy"><h3>Policy Studio</h3><textarea value={policy} onChange={event => setPolicy(event.target.value)} aria-label="Policy YAML" /><div className="console-actions"><button className="text-button" disabled={busy} onClick={() => requireToken() && call('/api/v1/policies/validate', { method: 'POST', body: JSON.stringify({ sourceYaml: policy }) })}>Validate →</button><button className="text-button" disabled={busy || !workspace} onClick={() => requireToken() && call('/api/v1/policies/workspaces/' + workspace.workspaceId + '/versions', { method: 'POST', body: JSON.stringify({ sourceYaml: policy }) })}>Publish →</button><button className="text-button" disabled={busy || !workspace} onClick={() => requireToken() && call('/api/v1/policies/workspaces/' + workspace.workspaceId + '/versions')}>Versions →</button></div></Card>
@@ -286,25 +293,25 @@ export default function App() {
   </div>
 }
 
-function AgentSetup({ connected }) {
+function AgentSetup({ connected, onOpenConsole }) {
   const localOrigin = ['localhost', '127.0.0.1'].includes(location.hostname)
   const hostedUrl = location.protocol === 'https:' ? location.origin + '/mcp' : ''
   const [mode, setMode] = useState(localOrigin ? 'local' : 'hosted')
   const [gatewayUrl, setGatewayUrl] = useState(localOrigin ? 'http://localhost:3000/mcp' : hostedUrl)
-  const [connectorPath, setConnectorPath] = useState('')
   const [localConfigPath, setLocalConfigPath] = useState('')
   const endpoint = gatewayUrl.trim()
   let validEndpoint = false
   try {
     const parsed = new URL(endpoint)
     validEndpoint = parsed.pathname.endsWith('/mcp') && !parsed.search && !parsed.hash
-      && (parsed.protocol === 'https:' || (parsed.protocol === 'http:'
-        && ['localhost', '127.0.0.1'].includes(parsed.hostname)))
+      && (mode === 'hosted'
+        ? parsed.protocol === 'https:'
+        : parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))
   } catch { /* Wait for a complete URL. */ }
-  const args = [connectorPath.trim() || '/absolute/path/to/AegisTrace/connector/bin/aegistrace-mcp.mjs',
-    'connect', '--url', endpoint || (mode === 'local' ? 'http://localhost:3000/mcp' : 'https://your-gateway.example/mcp')]
+  const args = ['-y', 'aegistrace-mcp', 'connect', '--url',
+    endpoint || (mode === 'local' ? 'http://localhost:3000/mcp' : 'https://your-gateway.example/mcp')]
   if (localConfigPath.trim()) args.push('--config', localConfigPath.trim())
-  const agentConfig = JSON.stringify({ mcpServers: { aegistrace: { command: 'node', args } } }, null, 2)
+  const agentConfig = JSON.stringify({ mcpServers: { aegistrace: { command: 'npx', args } } }, null, 2)
 
   function choose(next) {
     setMode(next)
@@ -312,30 +319,42 @@ function AgentSetup({ connected }) {
   }
 
   return <section className="setup-panel" aria-labelledby="setup-title">
-    <div className="setup-heading"><div><Label>CONNECT AN AGENT</Label><h2 id="setup-title">One MCP connection for your tools.</h2><p>Choose where AegisTrace runs. The connector can also start local npx tools on the agent's computer.</p></div><span className="setup-status">{connected ? 'Workspace connected' : 'Connect a workspace token above'}</span></div>
-    <div className="setup-mode" role="group" aria-label="AegisTrace deployment"><button type="button" aria-pressed={mode === 'local'} onClick={() => choose('local')}>Run locally</button><button type="button" aria-pressed={mode === 'hosted'} onClick={() => choose('hosted')}>Use hosted AegisTrace</button></div>
+    <div className="setup-heading"><div><Label>CONNECT AN AGENT</Label><h2 id="setup-title">Choose a gateway deployment.</h2><p>Both options use the same npm connector. Choose one to see its requirements and connection settings.</p></div><span className="setup-status">{connected ? 'Admin workspace connected' : 'Agent credential required'}</span></div>
+    <div className="setup-mode" role="group" aria-label="Choose a gateway deployment">
+      <button type="button" aria-pressed={mode === 'local'} onClick={() => choose('local')}><small>LOCAL · SELF-HOSTED</small><strong>Run on your machine</strong><span>Requires Docker and an AegisTrace source checkout.</span></button>
+      <button type="button" aria-pressed={mode === 'hosted'} onClick={() => choose('hosted')}><small>HOSTED</small><strong>Use a deployed gateway</strong><span>Requires an HTTPS MCP URL from your operator.</span></button>
+    </div>
     <div className="setup-columns">
-      <div className="setup-instructions">
-        <h3>1. Prepare AegisTrace</h3>
-        {mode === 'local' ? <><p>From an AegisTrace source checkout, install the connector and start the full Docker Compose stack. On first use, it creates private local secrets.</p><Code>{'npm ci --prefix connector\nnode connector/bin/aegistrace-mcp.mjs local up --source .'}</Code></> : <p>Use the HTTPS URL of your hosted AegisTrace frontend. Its API and MCP routes must reach your gateway. The connector still runs on the agent's computer.</p>}
-        <h3>2. Give the agent its own credential</h3>
-        <p>Connect with an administrator credential above, then issue an <strong>AGENT</strong> credential below. Give the agent token to its process through an environment variable or secret manager named <code>AEGISTRACE_TOKEN</code>.</p>
-        <button className="text-button" type="button" onClick={() => document.getElementById('console-agent-credentials')?.scrollIntoView({ behavior: 'smooth' })}>Go to agent credentials →</button>
-        <h3>3. Add tools and allow them</h3>
-        <p>Register hosted HTTP MCP servers below. Put local npx servers in a config file on the agent's computer. Publish a policy for the tool names the agent may call.</p>
-        <div className="setup-shortcuts"><button className="text-button" type="button" onClick={() => document.getElementById('console-http-servers')?.scrollIntoView({ behavior: 'smooth' })}>HTTP servers →</button><button className="text-button" type="button" onClick={() => document.getElementById('console-policy')?.scrollIntoView({ behavior: 'smooth' })}>Policy Studio →</button></div>
+      <div className="setup-step setup-instructions">
+        <div className="setup-step-heading"><span className="setup-step-number">01</span><div><small>STEP 1 · GATEWAY</small><h3>{mode === 'local' ? 'Start AegisTrace locally' : 'Use your hosted AegisTrace gateway'}</h3></div></div>
+        <Label>{mode === 'local' ? 'LOCAL GATEWAY' : 'HOSTED GATEWAY'}</Label>
+        {mode === 'local' ? <>
+          <p>From the root of an AegisTrace source checkout, run this command. Docker Compose starts the gateway and supporting services; first run creates local secrets.</p>
+          <Terminal command="npx -y aegistrace-mcp local up --source ." />
+          <p className="setup-hint">The local MCP URL is <code>http://localhost:3000/mcp</code> by default. Docker and the AegisTrace source checkout are required.</p>
+        </> : <>
+          <p>Your operator must deploy AegisTrace and provide its HTTPS MCP URL. No local Docker stack or source checkout is needed.</p>
+          <p className="setup-hint">Enter the hosted gateway URL in the connection settings. It must end in <code>/mcp</code> and use HTTPS.</p>
+        </>}
       </div>
       <div className="setup-config">
-        <h3>4. Configure one MCP connection</h3>
-        <label>Gateway MCP URL<input type="url" value={gatewayUrl} onChange={event => setGatewayUrl(event.target.value)} aria-invalid={gatewayUrl && !validEndpoint ? 'true' : undefined} placeholder="https://your-gateway.example/mcp" /></label>
-        {!validEndpoint && <p className="setup-validation" role="alert">Use an HTTPS URL ending in /mcp, or localhost for local mode.</p>}
-        <label>Absolute path to connector script<input value={connectorPath} onChange={event => setConnectorPath(event.target.value)} placeholder="/absolute/path/to/AegisTrace/connector/bin/aegistrace-mcp.mjs" /></label>
+        <div className="setup-step-heading"><span className="setup-step-number">02</span><div><small>STEP 2 · CONNECT</small><h3>Configure your agent</h3></div></div>
+        <p>The MCP client uses <code>npx</code> to download the connector when it starts. No separate npm install is needed.</p>
+        <label>{mode === 'local' ? 'Local gateway MCP URL' : 'Hosted gateway MCP URL'}<input type="url" value={gatewayUrl} onChange={event => setGatewayUrl(event.target.value)} aria-invalid={gatewayUrl && !validEndpoint ? 'true' : undefined} placeholder={mode === 'local' ? 'http://localhost:3000/mcp' : 'https://your-gateway.example/mcp'} /></label>
+        {!validEndpoint && <p className="setup-validation" role="alert">{mode === 'local' ? 'Use an HTTP localhost URL ending in /mcp.' : 'Use an HTTPS URL ending in /mcp.'}</p>}
         <label>Local npx server config file <span>(optional)</span><input value={localConfigPath} onChange={event => setLocalConfigPath(event.target.value)} placeholder="/absolute/path/local-servers.json" /></label>
-        <p>This generic MCP client example uses the source checkout. Replace the connector path before using it; the npm package is not published yet.</p>
+        <p>Use this configuration in your MCP client. Keep the agent token in its environment as <code>AEGISTRACE_TOKEN</code>; do not put it in this JSON.</p>
         <Code>{agentConfig}</Code>
         <details className="setup-local-example"><summary>Example local npx server file</summary><p>Save this on the agent's computer and enter its absolute path above. The tool runs there after the gateway authorizes its call.</p><Code>{JSON.stringify({ servers: [{ name: 'filesystem', command: 'npx', args: ['-y', '@modelcontextprotocol/server-filesystem', '/allowed/path'] }] }, null, 2)}</Code></details>
-        <p className="setup-safety">Remove direct MCP server entries from the agent. AegisTrace sees calls routed through this connection; keep the token out of this JSON.</p>
       </div>
+    </div>
+    <div className="setup-next-steps">
+      <div className="setup-finish-copy"><div className="setup-step-heading"><span className="setup-step-number">03</span><div><small>STEP 3 · AUTHORIZE</small><h3>Issue credentials and allow tools</h3></div></div><p>In Console, connect with a workspace administrator credential, issue an <strong>AGENT</strong> credential, register MCP servers, and publish policies for their tools.</p><p>Configure <code>AEGISTRACE_TOKEN</code> in the agent process or secret manager. Remove direct MCP server entries so calls are routed through AegisTrace.</p></div>
+      <button className="primary" type="button" onClick={onOpenConsole}>Open Workspace Console <span>→</span></button>
+    </div>
+    <div className="setup-verify">
+      <div><Label>STEP 4 · VERIFY</Label><h3>Confirm the agent can see AegisTrace tools</h3><p>Restart or reconnect your MCP client, then ask your agent:</p></div>
+      <Code>List the tools available through AegisTrace.</Code>
     </div>
   </section>
 }
