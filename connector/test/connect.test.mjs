@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { PassThrough } from 'node:stream';
 import { Client } from '@modelcontextprotocol/client';
 import { McpServer, createMcpHandler, InMemoryTransport } from '@modelcontextprotocol/server';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { z } from 'zod';
 import { createProxy, loadConfig } from '../src/connect.mjs';
 
@@ -85,6 +87,36 @@ test('routes remote tools and authorizes local tools before execution', async ()
       await proxy.gateway.close().catch(() => {});
       await proxy.server.close().catch(() => {});
     }
+    await handler.close();
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('closes the gateway when a stdio agent disconnects', async () => {
+  const originalFetch = globalThis.fetch;
+  const handler = createMcpHandler(() => {
+    const server = new McpServer({ name: 'remote-gateway', version: '0.1.0' });
+    server.registerTool('remote_status', { inputSchema: z.object({}) },
+      async () => ({ content: [{ type: 'text', text: 'ready' }] }));
+    return server;
+  });
+  globalThis.fetch = (input, init) => handler.fetch(new Request(input, init));
+  const stdin = new PassThrough();
+  const stdout = new PassThrough();
+  let proxy;
+  try {
+    proxy = await createProxy({ url: 'http://localhost:3000/mcp', token: 'test-agent-token',
+      transportFactory: () => new StdioServerTransport(stdin, stdout) });
+    stdin.end();
+    for (let attempt = 0; attempt < 100 && proxy.gateway.transport; attempt += 1) {
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
+    assert.equal(proxy.gateway.transport, undefined);
+  } finally {
+    await proxy?.server.close().catch(() => {});
+    await proxy?.gateway.close().catch(() => {});
+    stdin.destroy();
+    stdout.destroy();
     await handler.close();
     globalThis.fetch = originalFetch;
   }

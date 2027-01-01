@@ -1,13 +1,17 @@
 {
   "name": "aegistrace-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "private": false,
   "type": "module",
   "bin": {
     "aegistrace-mcp": "bin/aegistrace-mcp.mjs"
   },
-  "files": ["bin/", "src/", "README.md"],
+  "files": [
+    "bin/",
+    "src/",
+    "README.md"
+  ],
   "scripts": {
     "test": "node --test test/*.test.mjs"
   },

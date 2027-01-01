@@ -153,7 +153,16 @@ export async function createProxy({ url, token, localServers = [],
         return toolError(`AegisTrace outcome recording failed: ${error.message}`);
       }
     });
-    await server.connect(transportFactory());
+    const transport = transportFactory();
+    if (transport instanceof StdioServerTransport) {
+      server.onclose = () => {
+        void Promise.allSettled([
+          ...[...local.values()].map(value => value.client.close()),
+          gateway.close(),
+        ]);
+      };
+    }
+    await server.connect(transport);
     return { server, gateway, local };
   } catch (error) {
     await Promise.allSettled([...local.values()].map(value => value.client.close()));
