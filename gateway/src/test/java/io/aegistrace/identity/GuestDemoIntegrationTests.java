@@ -1,6 +1,7 @@
 package io.aegistrace.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -72,6 +73,26 @@ class GuestDemoIntegrationTests {
                 session);
         mvc.perform(get("/api/v1/me").header("Authorization", "Bearer " + reviewer))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void expiredGuestCleanupStillAllowsNewSessions() throws Exception {
+        JsonNode expired = create("192.0.2.20");
+        UUID workspace = UUID.fromString(expired.get("workspaceId").asText());
+        UUID tenant = jdbc.queryForObject("SELECT tenant_id FROM aegistrace.workspace WHERE id = ?",
+                UUID.class, workspace);
+        jdbc.update("UPDATE aegistrace.guest_session SET expires_at = now() - interval '25 hours' WHERE tenant_id = ?",
+                tenant);
+
+        JsonNode current = create("192.0.2.21");
+        assertThat(current.get("workspaceId").asText()).isNotEqualTo(expired.get("workspaceId").asText());
+        Integer remaining = jdbc.queryForObject("SELECT count(*) FROM aegistrace.tenant WHERE id = ?",
+                Integer.class, tenant);
+        assertThat(remaining).isZero();
+        UUID currentTenant = jdbc.queryForObject("SELECT tenant_id FROM aegistrace.workspace WHERE id = ?",
+                UUID.class, UUID.fromString(current.get("workspaceId").asText()));
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM aegistrace.policy_version WHERE tenant_id = ?",
+                currentTenant)).hasStackTraceContaining("Policy versions are immutable");
     }
 
     private JsonNode create(String address) throws Exception {
