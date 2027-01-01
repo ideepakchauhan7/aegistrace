@@ -1,0 +1,74 @@
+/* From Uiverse.io by Manish-Tamang - https://uiverse.io/Manish-Tamang/empty-firefox-58
+   MIT License, Copyright (c) Manish-Tamang (Manish Tamang) */
+.terminal-card {
+  width: 100%;
+  max-width: 32rem;
+  padding: 24px;
+  border-radius: 8px;
+  background: #000;
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.terminal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.terminal-lights {
+  display: flex;
+  gap: 8px;
+}
+
+.terminal-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.terminal-light-red { background: #ef4444; }
+.terminal-light-yellow { background: #eab308; }
+.terminal-light-green { background: #22c55e; }
+
+.terminal-header p {
+  margin: 0;
+  color: #fff;
+  font-size: 14px;
+}
+
+.terminal-content {
+  max-height: 290px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  margin: 16px 0 0;
+  color: #fff;
+  font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+.terminal-command,
+.terminal-prompt {
+  color: #4ade80;
+}
+
+.docs-tabpanel .terminal-card { margin-top: 19px; }
+.docs-steps .terminal-card { margin-top: 15px; }
+.setup-instructions .terminal-card { margin: 12px 0 0; }
+.docs-shell .card .terminal-header p {
+  margin: 0;
+  color: #fff;
+  font: 14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.docs-shell .card .terminal-content code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  overflow-wrap: inherit;
+}
+
+@media (max-width: 560px) {
+  .terminal-card { padding: 18px; }
+}

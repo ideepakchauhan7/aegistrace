@@ -48,8 +48,9 @@ The [MCP connector](connector/README.md) presents one AegisTrace MCP connection 
 agent. It supports a locally run gateway or a hosted gateway with an agent credential.
 It can also start local stdio MCP servers, request a gateway decision before each local
 tool call, and report the outcome. Administrators can register additional reachable
-HTTP MCP servers in the Console. The connector package is not yet published to npm;
-use it from a source checkout for now.
+HTTP MCP servers in the Console. Install the published connector in your agent's
+Node.js project with `npm i aegistrace-mcp`, then configure the agent as described in
+the [connector guide](connector/README.md).
 
 ## What you can do
 
