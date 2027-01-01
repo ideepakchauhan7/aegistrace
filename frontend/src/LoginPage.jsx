@@ -34,16 +34,16 @@ export default function LoginPage({ enabled, onManual, onDemo, onAuthenticated }
       <span className="eyebrow">HOSTED AEGISTRACE</span>
       <h1>Your agents, your workspace.</h1>
       <p>Use your email and password. New accounts verify their email with a one-time code before AegisTrace creates a private workspace.</p>
-      {!enabled && <p className="login-unavailable">Hosted sign-in is not configured on this deployment yet.</p>}
-      {enabled && <div className="login-form">
+      {!enabled && <p className="login-unavailable">The account service is not responding yet. You can see the login and signup form below; submissions will work when the hosted gateway is ready.</p>}
+      <div className="login-form">
         <div className="login-tabs"><button type="button" className={mode === 'login' ? 'active' : ''} onClick={() => { setMode('login'); setMessage('') }}>Log in</button><button type="button" className={mode === 'signup' ? 'active' : ''} onClick={() => { setMode('signup'); setMessage('') }}>Sign up</button></div>
         {mode === 'signup' && <label>Name<input autoComplete="name" value={name} onChange={e => setName(e.target.value)} /></label>}
         <label>Email<input type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} /></label>
         <label>Password<input type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} value={password} onChange={e => setPassword(e.target.value)} />{mode === 'signup' && <small>At least 12 characters.</small>}</label>
         {mode === 'signup' && <><button type="button" className="secondary" disabled={busy || !email} onClick={sendCode}>Send verification code</button><label>Email verification code<input inputMode="numeric" maxLength={6} autoComplete="one-time-code" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} /></label></>}
         {message && <p className="login-error" role="status">{message}</p>}
-        <button type="button" className="primary" disabled={!enabled || busy || !email || !password || (mode === 'signup' && (!name || code.length !== 6))} onClick={authenticate}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Verify email and create account'}</button>
-      </div>}
+        <button type="button" className="primary" disabled={busy || !email || !password || (mode === 'signup' && (!name || code.length !== 6))} onClick={authenticate}>{busy ? 'Please wait…' : mode === 'login' ? 'Log in' : 'Verify email and create account'}</button>
+      </div>
       <div className="login-alternatives"><button className="text-button" type="button" onClick={onManual}>Have a workspace credential? Use the existing Console →</button><button className="text-button" type="button" onClick={onDemo}>Explore the public live demo →</button></div>
     </div>
     <div className="login-flow" aria-label="What happens after sign-up"><div><span>01</span><strong>Verify email</strong><p>Enter the short code we send you.</p></div><div><span>02</span><strong>Get a private workspace</strong><p>AegisTrace creates it after verification.</p></div><div><span>03</span><strong>Connect an agent</strong><p>Generate an agent credential in Console.</p></div></div>

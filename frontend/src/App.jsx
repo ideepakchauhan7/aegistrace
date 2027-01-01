@@ -224,7 +224,7 @@ export default function App() {
     <header className="topbar">
       <button className="brand" onClick={() => go('home')} aria-label="AegisTrace home"><span className="brandmark"><span /></span><span>AegisTrace</span></button>
       <button className="menu-toggle" aria-expanded={menuOpen} aria-controls="primary-nav" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)}><span /><span /><span /></button>
-      <nav id="primary-nav" className={menuOpen ? 'menu-open' : ''} aria-label="Primary">{nav.map(([id, title]) => <button key={id} className={page === id ? 'active' : ''} onClick={() => go(id)}>{title}</button>)}{googleEnabled && (signedIn ? <button onClick={signOut}>Sign out</button> : <button className={page === 'login' ? 'active' : ''} onClick={() => go('login')}>Sign in</button>)}</nav>
+      <nav id="primary-nav" className={menuOpen ? 'menu-open' : ''} aria-label="Primary">{nav.map(([id, title]) => <button key={id} className={page === id ? 'active' : ''} onClick={() => go(id)}>{title}</button>)}{signedIn ? <button onClick={signOut}>Sign out</button> : <button className={page === 'login' ? 'active' : ''} onClick={() => go('login')}>Sign in / Sign up</button>}</nav>
       <a className="github" href={GITHUB} target="_blank" rel="noreferrer">View source <span aria-hidden="true">↗</span></a>
     </header>
     <main>
