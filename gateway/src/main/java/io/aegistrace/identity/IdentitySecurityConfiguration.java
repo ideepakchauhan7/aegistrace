@@ -25,6 +25,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.core.annotation.Order;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -37,9 +39,12 @@ public class IdentitySecurityConfiguration {
     }
 
     @Bean
+    PasswordEncoder hostedPasswordEncoder() { return new BCryptPasswordEncoder(12); }
+
+    @Bean
     @Order(2)
     SecurityFilterChain securityFilterChain(HttpSecurity http, CredentialService credentials,
-                                            HostedGoogleAccountService accounts,
+                                            HostedAccountService accounts,
                                             CsrfTokenRepository browserCsrfRepository,
                                             @Value("${aegistrace.bootstrap-token}") String bootstrapToken,
                                             @Value("${aegistrace.edge-token:}") String edgeToken)
@@ -59,7 +64,7 @@ public class IdentitySecurityConfiguration {
                                     || "OPTIONS".equals(method) || "TRACE".equals(method)
                                     || request.getHeader("Authorization") != null) return false;
                             HttpSession session = request.getSession(false);
-                            return session != null && session.getAttribute(HostedGoogleAccountService.SESSION_ACCOUNT_ID) != null;
+                            return session != null && session.getAttribute(HostedAccountService.SESSION_ACCOUNT_ID) != null;
                         }))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                         .sessionAuthenticationStrategy((authentication, request, response) -> { }))
@@ -68,6 +73,7 @@ public class IdentitySecurityConfiguration {
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/api/v1/status").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/demo/sessions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/session").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/verification-code", "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/tenants").hasAuthority("PLATFORM_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/runs").hasAuthority("WORKSPACE_MEMBER")
@@ -113,10 +119,10 @@ public class IdentitySecurityConfiguration {
 
     private static final class BearerFilter extends OncePerRequestFilter {
         private final CredentialService credentials;
-        private final HostedGoogleAccountService accounts;
+        private final HostedAccountService accounts;
         private final byte[] bootstrapToken;
 
-        private BearerFilter(CredentialService credentials, HostedGoogleAccountService accounts,
+        private BearerFilter(CredentialService credentials, HostedAccountService accounts,
                              String bootstrapToken) {
             this.credentials = credentials;
             this.accounts = accounts;
@@ -136,9 +142,9 @@ public class IdentitySecurityConfiguration {
             } else if (authorization == null && request.getRequestURI().startsWith("/api/v1/")) {
                 HttpSession session = request.getSession(false);
                 Object accountId = session == null ? null
-                        : session.getAttribute(HostedGoogleAccountService.SESSION_ACCOUNT_ID);
+                        : session.getAttribute(HostedAccountService.SESSION_ACCOUNT_ID);
                 if (accountId instanceof UUID id) {
-                    HostedGoogleAccountService.Account account = accounts.byId(id);
+                    HostedAccountService.Account account = accounts.byId(id);
                     if (account != null) actor = account.actor();
                 }
             }

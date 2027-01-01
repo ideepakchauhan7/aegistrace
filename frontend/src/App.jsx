@@ -102,6 +102,16 @@ export default function App() {
   }, [])
   const signedIn = Boolean(hostedSession?.authenticated)
   const googleEnabled = Boolean(hostedSession?.googleEnabled)
+  async function refreshHostedSession() {
+    const response = await fetch('/api/v1/auth/session', { credentials: 'same-origin' })
+    const session = await response.json()
+    setHostedSession(session)
+    if (session.authenticated) {
+      const identity = await fetch('/api/v1/me', { credentials: 'same-origin' })
+      if (identity.ok) setWorkspace(await identity.json())
+      go('console')
+    }
+  }
   const searchText = docsSearch.trim().toLowerCase()
   const visibleDocGroups = docGroups
     .map(group => ({ ...group, topics: group.topics.filter(topic =>
@@ -227,7 +237,7 @@ export default function App() {
       {page === 'playground' && <Playground busy={busy} startGuest={startGuest} scenario={scenario} />}
       {page === 'console' && !authLoaded && <section className="section page"><p>Loading your workspace…</p></section>}
       {authLoaded && (page === 'login' || (page === 'console' && googleEnabled && !signedIn && !manualMode))
-        && <LoginPage enabled={googleEnabled} failed={new URLSearchParams(location.search).get('login') === 'failed'}
+        && <LoginPage enabled={googleEnabled} onAuthenticated={refreshHostedSession}
           onManual={() => { setManualMode(true); go('console') }} onDemo={() => go('playground')} />}
       {page === 'connect' && <section className="section page connect-page">
         <Label>AGENT SETUP</Label>

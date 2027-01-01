@@ -16,6 +16,14 @@ spring:
   threads:
     virtual:
       enabled: true
+  mail:
+    host: ${AEGISTRACE_SMTP_HOST:localhost}
+    port: ${AEGISTRACE_SMTP_PORT:1025}
+    username: ${AEGISTRACE_SMTP_USERNAME:}
+    password: ${AEGISTRACE_SMTP_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${AEGISTRACE_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${AEGISTRACE_SMTP_STARTTLS:false}
 
 server:
   shutdown: graceful
@@ -30,9 +38,8 @@ server:
 aegistrace:
   bootstrap-token: ${AEGISTRACE_BOOTSTRAP_TOKEN:}
   edge-token: ${AEGISTRACE_EDGE_TOKEN:}
-  login:
-    google:
-      enabled: ${AEGISTRACE_GOOGLE_LOGIN_ENABLED:false}
+  mail:
+    from: ${AEGISTRACE_MAIL_FROM:noreply@localhost}
   replay:
     url: ${AEGISTRACE_REPLAY_URL:}
     internal-token: ${AEGISTRACE_REPLAY_INTERNAL_TOKEN:}
@@ -67,6 +74,13 @@ aegistrace:
       allowed-origins: ${MCP_SERVER_ALLOWED_ORIGINS:}
 
 management:
+  health:
+    mail:
+      enabled: false
+    readinessstate:
+      enabled: true
+    livenessstate:
+      enabled: true
   endpoints:
     web:
       exposure:
@@ -76,8 +90,3 @@ management:
       probes:
         enabled: true
       show-details: when_authorized
-  health:
-    readinessstate:
-      enabled: true
-    livenessstate:
-      enabled: true

@@ -1,8 +1,13 @@
 .login-page { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(280px, .8fr); align-items: center; gap: clamp(28px, 6vw, 96px); min-height: 70vh; }
 .login-copy h1 { max-width: 650px; }
 .login-copy > p { max-width: 550px; color: #625c58; font-size: 16px; line-height: 1.6; }
-.login-google { margin-top: 25px; text-decoration: none; }
-.google-mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #fff; color: #4285f4; font: 700 16px var(--display); }
+.login-form { display: grid; gap: 13px; width: min(100%, 450px); margin-top: 22px; }
+.login-form label { display: grid; gap: 6px; font-size: 12px; font-weight: 700; }
+.login-form input { min-height: 44px; padding: 10px 12px; border: 1px solid #aaa5a0; background: #fff; color: var(--ink); font: 14px var(--sans); }
+.login-form small { color: #716b66; font-weight: 400; }
+.login-tabs { display: flex; gap: 8px; margin-bottom: 6px; }
+.login-tabs button { padding: 9px 14px; border: 1px solid #e8ddd6; border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+.login-tabs button.active { border-color: var(--orange); color: var(--orange); }
 .login-alternatives { display: grid; justify-items: start; gap: 8px; margin-top: 21px; }
 .login-error, .login-unavailable { margin: 20px 0 0; padding: 12px 15px; border-left: 3px solid var(--orange); background: #fff3ec; color: #793719; }
 .login-flow { display: grid; gap: 12px; }
