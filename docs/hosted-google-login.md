@@ -22,9 +22,12 @@ Deploy a gateway image containing migrations V12 and V13, then set:
 | `AEGISTRACE_GOOGLE_CLIENT_ID` | OAuth Web application client ID |
 | `AEGISTRACE_GOOGLE_CLIENT_SECRET` | OAuth client secret, stored as a deployment secret |
 
-For the current Azure Container App, run the following in Azure Cloud Shell **after deploying the new gateway image**. Enter the client ID when prompted and the secret at the hidden prompt; do not paste the secret into chat or commit it.
+For the current Azure Container App, run the following in Azure Cloud Shell. Enter the client ID when prompted and the secret at the hidden prompt; do not paste the secret into chat or commit it.
 
 ```bash
+az containerapp update --resource-group aegistrace-demo --name aegistrace-demo \
+  --container-name gateway \
+  --image ghcr.io/ideepakchauhan7/aegistrace-gateway:v0.1.0-rc.6
 read -rp 'Google OAuth client ID: ' GOOGLE_CLIENT_ID
 read -rsp 'Google OAuth client secret: ' GOOGLE_CLIENT_SECRET
 echo
@@ -32,6 +35,7 @@ az containerapp secret set --resource-group aegistrace-demo --name aegistrace-de
   --secrets google-client-secret="$GOOGLE_CLIENT_SECRET"
 unset GOOGLE_CLIENT_SECRET
 az containerapp update --resource-group aegistrace-demo --name aegistrace-demo \
+  --container-name gateway \
   --set-env-vars \
   AEGISTRACE_GOOGLE_LOGIN_ENABLED=true \
   AEGISTRACE_PUBLIC_URL=https://aegistrace.ideepakchauhan7.workers.dev \
