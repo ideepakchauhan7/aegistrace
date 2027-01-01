@@ -6,9 +6,9 @@ the gateway for authorization before the child process runs and sends the result
 through the gateway for redaction and ledger recording. If either request fails, the
 connector returns an error instead of the tool result.
 
-This package is a source checkout draft. It has not been published to npm. From this
-checkout, run `npm ci` in `connector/` and use `node connector/bin/aegistrace-mcp.mjs`
-where the examples below show `npx aegistrace-mcp`.
+To run the connector from a source checkout instead of npm, run `npm ci` in
+`connector/` and use `node connector/bin/aegistrace-mcp.mjs` in place of
+`npx -y aegistrace-mcp`.
 
 ## Run AegisTrace locally
 
@@ -16,7 +16,7 @@ Install Docker and Node.js 22.12 or later, then clone the AegisTrace repository.
 the repository root, run:
 
 ```sh
-node connector/bin/aegistrace-mcp.mjs local up --source .
+npx -y aegistrace-mcp local up --source .
 ```
 
 On first use, the command writes random, distinct secrets to `.env` with permissions
@@ -32,8 +32,7 @@ Do not place it in command arguments or a shared MCP configuration file. The tok
 identifies the principal and workspace on every HTTP request. Set the URL to the
 gateway's `/mcp` endpoint; non-local URLs must use HTTPS.
 
-An agent that accepts stdio MCP servers can use this configuration after the package
-is published:
+An agent that accepts stdio MCP servers can use this configuration:
 
 ```json
 {
@@ -70,7 +69,7 @@ environment variable names to that child process. It never receives the AegisTra
 token from the connector.
 
 For hosted HTTP MCP servers, an administrator registers each approved endpoint in
-Console → Additional MCP servers. Their tools appear as `<server-name>__<tool-name>`.
+Console → Hosted HTTP MCP servers. Their tools appear as `<server-name>__<tool-name>`.
 The endpoint host must be in the operator's `MCP_DOWNSTREAM_ALLOWED_HOSTS` setting.
 The existing default downstream remains available under its original tool names.
 Restart the agent's MCP connection after adding or removing a server so the tool list
