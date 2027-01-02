@@ -7,7 +7,7 @@
   border-radius: 8px;
   background: #000;
   color: #fff;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--sans);
 }
 
 .terminal-header {
@@ -43,7 +43,7 @@
   overflow-wrap: anywhere;
   margin: 16px 0 0;
   color: #fff;
-  font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 12px/1.65 var(--sans);
   white-space: pre-wrap;
 }
 
@@ -58,7 +58,7 @@
 .docs-shell .card .terminal-header p {
   margin: 0;
   color: #fff;
-  font: 14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font: 14px var(--sans);
 }
 .docs-shell .card .terminal-content code {
   display: block;
