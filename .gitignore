@@ -12,3 +12,7 @@ target/
 *.swp
 *.swo
 *~
+*.md
+.serena
+.playwright-mcp
+.pytest_cache

@@ -5,12 +5,15 @@ import json
 import re
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--base", default="http://127.0.0.1:3000")
     args = parser.parse_args()
+    base = urlsplit(args.base)
+    browser_origin = f"{base.scheme}://{base.netloc}"
 
     def call(path, token=None, payload=None, tool=None):
         headers = {"User-Agent": "Mozilla/5.0 (compatible; AegisTraceSmoke/1.0)"}
@@ -20,7 +23,8 @@ def main():
             headers["Content-Type"] = "application/json"
         if tool:
             headers.update({"MCP-Protocol-Version": "2026-07-28", "Mcp-Method": "tools/call",
-                            "Mcp-Name": tool, "Accept": "application/json, text/event-stream"})
+                            "Mcp-Name": tool, "Accept": "application/json, text/event-stream",
+                            "Origin": browser_origin})
         request = urllib.request.Request(args.base + path,
             data=None if payload is None else json.dumps(payload).encode(),
             headers=headers, method="POST" if payload is not None else "GET")
