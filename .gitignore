@@ -13,6 +13,9 @@ target/
 *.swo
 *~
 *.md
+!deploy/README.md
+!benchmarks/README.md
 .serena
 .playwright-mcp
 .pytest_cache
+benchmarks/

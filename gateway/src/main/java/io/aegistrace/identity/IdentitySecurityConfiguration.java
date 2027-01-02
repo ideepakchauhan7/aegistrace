@@ -73,7 +73,8 @@ public class IdentitySecurityConfiguration {
                         .requestMatchers("/actuator/health", "/actuator/health/**", "/api/v1/status").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/demo/sessions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/session").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/verification-code", "/api/v1/auth/register", "/api/v1/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/auth/verification-code", "/api/v1/auth/register", "/api/v1/auth/login",
+                                "/api/v1/auth/password-reset-code", "/api/v1/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/tenants").hasAuthority("PLATFORM_ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/me").hasAuthority("WORKSPACE_MEMBER")
                         .requestMatchers(HttpMethod.POST, "/api/v1/runs").hasAuthority("WORKSPACE_MEMBER")
@@ -145,7 +146,9 @@ public class IdentitySecurityConfiguration {
                         : session.getAttribute(HostedAccountService.SESSION_ACCOUNT_ID);
                 if (accountId instanceof UUID id) {
                     HostedAccountService.Account account = accounts.byId(id);
-                    if (account != null) actor = account.actor();
+                    int sessionVersion = session.getAttribute(HostedAccountService.SESSION_AUTH_VERSION) instanceof Integer value
+                            ? value : 0;
+                    if (account != null && account.authVersion() == sessionVersion) actor = account.actor();
                 }
             }
             if (actor != null) {

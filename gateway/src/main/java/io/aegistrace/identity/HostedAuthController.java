@@ -33,7 +33,12 @@ public class HostedAuthController {
                 : session.getAttribute(HostedAccountService.SESSION_ACCOUNT_ID);
         if (!(accountId instanceof UUID id)) return new Session(false, true, null, null, null, null);
         var account = accounts.byId(id);
-        if (account == null) return new Session(false, true, null, null, null, null);
+        int sessionVersion = session.getAttribute(HostedAccountService.SESSION_AUTH_VERSION) instanceof Integer value
+                ? value : 0;
+        if (account == null || account.authVersion() != sessionVersion) {
+            session.invalidate();
+            return new Session(false, true, null, null, null, null);
+        }
         CsrfToken csrf = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
         return new Session(true, true, account.email(), account.displayName(),
                 account.workspaceId(), csrf == null ? null : csrf.getToken());
@@ -51,7 +56,10 @@ public class HostedAuthController {
         final HostedAccountService.Account account;
         try { account=accounts.register(body.email(),body.name(),body.password(),body.code()); }
         catch (IllegalArgumentException exception) { return ResponseEntity.badRequest().body(java.util.Map.of("error",exception.getMessage())); }
-        request.getSession(true).setAttribute(HostedAccountService.SESSION_ACCOUNT_ID,account.id());
+        HttpSession session = request.getSession(true);
+        request.changeSessionId();
+        session.setAttribute(HostedAccountService.SESSION_ACCOUNT_ID, account.id());
+        session.setAttribute(HostedAccountService.SESSION_AUTH_VERSION, account.authVersion());
         return ResponseEntity.status(HttpStatus.CREATED).body(new Session(true,true,account.email(),account.displayName(),account.workspaceId(),null));
     }
 
@@ -59,8 +67,28 @@ public class HostedAuthController {
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequest body, HttpServletRequest request) {
         var account=accounts.authenticate(body.email(),body.password());
         if(account==null)return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(java.util.Map.of("error","Email or password is incorrect"));
-        request.getSession(true).setAttribute(HostedAccountService.SESSION_ACCOUNT_ID,account.id());
+        HttpSession session = request.getSession(true);
+        request.changeSessionId();
+        session.setAttribute(HostedAccountService.SESSION_ACCOUNT_ID, account.id());
+        session.setAttribute(HostedAccountService.SESSION_AUTH_VERSION, account.authVersion());
         return ResponseEntity.ok(new Session(true,true,account.email(),account.displayName(),account.workspaceId(),null));
+    }
+
+    @PostMapping("/password-reset-code")
+    public ResponseEntity<?> sendPasswordResetCode(@Valid @RequestBody VerificationRequest body) {
+        accounts.sendPasswordResetCode(body.email());
+        return ResponseEntity.accepted().body(java.util.Map.of(
+                "message", "If this address can reset its password, a code was sent."));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<?> resetPassword(@Valid @RequestBody ResetPasswordRequest body) {
+        try {
+            accounts.resetPassword(body.email(), body.code(), body.password());
+        } catch (IllegalArgumentException exception) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("error", exception.getMessage()));
+        }
+        return ResponseEntity.ok(java.util.Map.of("message", "Password updated. Sign in with your new password."));
     }
 
     @PostMapping("/logout")
@@ -75,4 +103,7 @@ public class HostedAuthController {
     public record VerificationRequest(@NotBlank @Email String email) { }
     public record RegisterRequest(@NotBlank @Email String email,@NotBlank String name,@NotBlank String password,@NotBlank String code) { }
     public record LoginRequest(@NotBlank @Email String email,@NotBlank String password) { }
+
+    public record ResetPasswordRequest(@NotBlank @Email String email, @NotBlank String code,
+                                       @NotBlank String password) { }
 }
