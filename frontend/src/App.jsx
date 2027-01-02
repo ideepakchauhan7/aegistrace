@@ -222,13 +222,13 @@ export default function App() {
   }
 
   return <div className={'app' + (page === 'docs' ? ' docs-active' : '')}>
-    <header className="topbar">
+    {page !== 'login' && <header className="topbar">
       <button className="brand" onClick={() => go('home')} aria-label="AegisTrace home"><span className="brandmark"><span /></span><span>AegisTrace</span></button>
       <button className="menu-toggle" aria-expanded={menuOpen} aria-controls="primary-nav" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuOpen(!menuOpen)}><span /><span /><span /></button>
       <nav id="primary-nav" className={menuOpen ? 'menu-open' : ''} aria-label="Primary">{nav.map(([id, title]) => <button key={id} className={page === id ? 'active' : ''} onClick={() => go(id)}>{title}</button>)}</nav>
       <button className="topbar-auth" onClick={signedIn ? signOut : () => go('login')}>{signedIn ? 'Sign out' : 'Sign in / Sign up'}</button>
       <a className="github" href={GITHUB} target="_blank" rel="noreferrer">View source <span aria-hidden="true">↗</span></a>
-    </header>
+    </header>}
     <main>
       {page === 'home' && <>
         <section className="hero"><div className="hero-copy"><h1>Every agent action, under control.</h1><p>One security gateway for your agents and their tools. Enforce policy, protect data, approve sensitive actions, and keep evidence you can inspect.</p><div className="hero-actions"><button className="primary" onClick={() => go('playground')}>Watch the live demo <span>↗</span></button></div></div></section>
@@ -359,7 +359,7 @@ export default function App() {
         <Card><details className="console-default-server"><summary>Default HTTP server for existing workspaces</summary><p>This existing setting exposes one server's tools without a name prefix. New servers use the named HTTP server card. Endpoint hosts must be allowlisted by the operator.</p><input value={downstreamUrl} onChange={event => setDownstreamUrl(event.target.value)} placeholder="https://approved-host.example/mcp" aria-label="Downstream MCP URL" /><div className="console-actions"><button className="text-button" disabled={busy} onClick={async () => { if (!requireToken()) return; const result = await call('/api/v1/mcp/downstream'); if (result.status === 200) setDownstreamUrl(result.body.url) }}>Current endpoint →</button><button className="text-button" disabled={busy || !downstreamUrl} onClick={() => requireToken() && call('/api/v1/mcp/downstream', { method: 'PUT', body: JSON.stringify({ url: downstreamUrl }) })}>Configure endpoint →</button></div></details></Card>
         <Card><h3>Evaluation Lab</h3><p>Fetch the 270-case plan, run it against an authorized isolated system, then paste observed results as JSON. The report is scored by the Python evaluation service.</p><button className="text-button" disabled={busy} onClick={() => requireToken() && call('/api/v1/evaluations/suite?seed=7')}>Load case plan →</button><textarea value={evaluationInput} onChange={event => setEvaluationInput(event.target.value)} aria-label="Evaluation observations JSON" placeholder='{"schemaVersion":1,"seed":7,"target":"isolated-gateway","observations":[...]}' /><button className="text-button" disabled={busy || !evaluationInput} onClick={() => { if (!requireToken()) return; try { call('/api/v1/evaluations', { method: 'POST', body: JSON.stringify(JSON.parse(evaluationInput)) }) } catch { setOutput({ error: 'Invalid JSON' }) } }}>Score observations →</button></Card>
       </div></section>}
-    </main><footer><div><span className="footer-brand">AegisTrace</span><p>Keep every agent action in view.</p><small>© 2026 · Apache 2.0</small></div><div className="footer-links"><button onClick={() => go('playground')}>Live demo ↗</button><button onClick={() => go('docs')}>Docs ↗</button><a href={GITHUB} target="_blank" rel="noreferrer">Source on GitHub ↗</a></div></footer>
+    </main>{page !== 'login' && <footer><div><span className="footer-brand">AegisTrace</span><p>Keep every agent action in view.</p><small>© 2026 · Apache 2.0</small></div><div className="footer-links"><button onClick={() => go('playground')}>Live demo ↗</button><button onClick={() => go('docs')}>Docs ↗</button><a href={GITHUB} target="_blank" rel="noreferrer">Source on GitHub ↗</a></div></footer>}
   </div>
 }
 
