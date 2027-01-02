@@ -1,15 +1,100 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 const scenes = [
-  { action: 'identity', title: 'The agent presents its credential', short: 'Identify agent', about: 'A temporary guest credential identifies the agent and its workspace.', request: 'The guest agent connects with its own token.', checking: 'AegisTrace authenticates the token and finds its workspace.', outcome: 'Identified. This agent can only act within its workspace.', detail: 'The same identity is checked on each later request.', tone: 'allow' },
-  { action: 'list', title: 'Discover tools through one gateway', short: 'Discover tools', about: 'AegisTrace lists tools from two registered HTTP MCP endpoints.', request: 'The agent asks AegisTrace which tools are available.', checking: 'The gateway collects and names tools from both demo endpoints.', outcome: 'Listed. The agent sees one MCP connection with tools from both endpoints.', detail: 'The directory tool has a server prefix so its destination is unambiguous.', tone: 'allow' },
-  { action: 'directory', title: 'Route a call and protect its result', short: 'Route + protect', about: 'A named directory tool runs through the gateway, which protects its response.', request: 'The agent calls directory__lookup_contact.', checking: 'AegisTrace checks policy, routes the call, and inspects the result.', outcome: 'Allowed. The directory result reaches the agent with its email redacted.', detail: 'The synthetic contact came from the second MCP endpoint.', tone: 'protect' },
-  { action: 'blocked', title: 'A disallowed call stops at the gateway', short: 'Block a call', about: 'Policy prevents a tool call from reaching its MCP endpoint.', request: 'The agent tries blocked_status.', checking: 'AegisTrace evaluates the tool name, role, and active policy.', outcome: 'Blocked. The downstream tool was never called.', detail: 'The denial is recorded before any downstream action.', tone: 'block' },
-  { action: 'approval', title: 'A sensitive call needs a reviewer', short: 'Approve a call', about: 'A separate demo reviewer approves one exact request.', request: 'The agent calls approval_status.', checking: 'AegisTrace holds the request for a human decision.', reviewing: 'A separate reviewer approves this request.', outcome: 'Approved. The reviewed call continues once.', detail: 'A later sensitive call would need its own approval.', tone: 'review' },
-  { action: 'trace', title: 'Inspect the recorded call path', short: 'Inspect ledger', about: 'A reviewer reads the calls and decisions saved during this session.', request: 'The reviewer opens the activity ledger.', checking: 'AegisTrace retrieves the recorded authorization and outcomes.', outcome: 'Recorded. The named directory call and decisions are visible.', detail: 'The record shows what was called and what policy decided.', tone: 'record' },
-  { action: 'replay', title: 'Replay without calling tools again', short: 'Replay', about: 'Stored outcomes are analyzed without another MCP tool call.', request: 'The reviewer replays the recorded activity.', checking: 'AegisTrace analyzes stored events offline.', outcome: 'Reviewed. No tool was run again.', detail: 'Previous also revisits a result without creating another call.', tone: 'record' },
+  { action: 'identity', title: 'The agent presents its credential', short: 'Identify agent', hint: 'Verify credentials', about: 'A temporary guest credential identifies the agent and its workspace.', request: 'The guest agent connects with its own token.', checking: 'AegisTrace authenticates the token and finds its workspace.', outcome: 'Identified. This agent can only act within its workspace.', detail: 'The same identity is checked on each later request.', tone: 'allow' },
+  { action: 'list', title: 'Discover tools through one gateway', short: 'Discover tools', hint: 'Inspect capabilities', about: 'AegisTrace lists tools from two registered HTTP MCP endpoints.', request: 'The agent asks AegisTrace which tools are available.', checking: 'The gateway collects and names tools from both demo endpoints.', outcome: 'Listed. The agent sees one MCP connection with tools from both endpoints.', detail: 'The directory tool has a server prefix so its destination is unambiguous.', tone: 'allow' },
+  { action: 'directory', title: 'Route a call and protect its result', short: 'Route + protect', hint: 'Secure request pathway', about: 'A named directory tool runs through the gateway, which protects its response.', request: 'The agent calls directory__lookup_contact.', checking: 'AegisTrace checks policy, routes the call, and inspects the result.', outcome: 'Allowed. The directory result reaches the agent with its email redacted.', detail: 'The synthetic contact came from the second MCP endpoint.', tone: 'protect' },
+  { action: 'blocked', title: 'A disallowed call stops at the gateway', short: 'Block a call', hint: 'Filter unauthorized calls', about: 'Policy prevents a tool call from reaching its MCP endpoint.', request: 'The agent tries blocked_status.', checking: 'AegisTrace evaluates the tool name, role, and active policy.', outcome: 'Blocked. The downstream tool was never called.', detail: 'The denial is recorded before any downstream action.', tone: 'block' },
+  { action: 'approval', title: 'A sensitive call needs a reviewer', short: 'Approve a call', hint: 'Grant permission', about: 'A separate demo reviewer approves one exact request.', request: 'The agent calls approval_status.', checking: 'AegisTrace holds the request for a human decision.', reviewing: 'A separate reviewer approves this request.', outcome: 'Approved. The reviewed call continues once.', detail: 'A later sensitive call would need its own approval.', tone: 'review' },
+  { action: 'trace', title: 'Inspect the recorded call path', short: 'Inspect ledger', hint: 'Review system logs', about: 'A reviewer reads the calls and decisions saved during this session.', request: 'The reviewer opens the activity ledger.', checking: 'AegisTrace retrieves the recorded authorization and outcomes.', outcome: 'Recorded. The named directory call and decisions are visible.', detail: 'The record shows what was called and what policy decided.', tone: 'record' },
+  { action: 'replay', title: 'Replay without calling tools again', short: 'Replay', hint: 'Repeat or inspect history', about: 'Stored outcomes are analyzed without another MCP tool call.', request: 'The reviewer replays the recorded activity.', checking: 'AegisTrace analyzes stored events offline.', outcome: 'Reviewed. No tool was run again.', detail: 'Previous also revisits a result without creating another call.', tone: 'record' },
 ]
 const sceneIcons = { identity: '◇', list: '≡', directory: '↗', blocked: '×', approval: '◎', trace: '☷', replay: '↺' }
+const gatewayFlowCenter = { x: 865, y: 350 }
+const gatewayFlowPaths = Array.from({ length: 24 }, (_, index) => {
+  const fromLeft = index % 2 === 0
+  const lane = Math.floor(index / 2)
+  const y = 18 + lane * 78
+  const start = fromLeft ? 0 : 1200
+  const firstControl = Math.round(start + (gatewayFlowCenter.x - start) * 0.45)
+  const secondControl = Math.round(start + (gatewayFlowCenter.x - start) * 0.85)
+  return {
+    d: `M ${start} ${y} C ${firstControl} ${y}, ${secondControl} ${gatewayFlowCenter.y}, ${gatewayFlowCenter.x} ${gatewayFlowCenter.y}`,
+    duration: `${6 + lane * 0.35}s`,
+    delay: `${lane * 0.18}s`,
+  }
+})
+
+function LiveDemoBackground() {
+  const gradientId = useId().replaceAll(':', '')
+
+  return <div className="live-demo-background" aria-hidden="true">
+    <svg viewBox="0 0 1200 900" preserveAspectRatio="none">
+      <defs>
+        <radialGradient id={gradientId}>
+          <stop stopColor="#ff7442" stopOpacity=".28" />
+          <stop offset="1" stopColor="#ff7442" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx={gatewayFlowCenter.x} cy={gatewayFlowCenter.y} rx="270" ry="340" fill={`url(#${gradientId})`} />
+      {gatewayFlowPaths.map((flow, index) => <g key={index}>
+        <path className="live-demo-flow-path" d={flow.d} />
+        <circle className="live-demo-flow-particle" r="3">
+          <animateMotion dur={flow.duration} begin={flow.delay} repeatCount="indefinite" path={flow.d} />
+        </circle>
+      </g>)}
+    </svg>
+  </div>
+}
+
+function JourneyBeam({ containerRef, nodeRefs, layoutKey }) {
+  const [geometry, setGeometry] = useState(null)
+
+  useEffect(() => {
+    const update = () => {
+      const container = containerRef.current
+      const nodes = nodeRefs.current.slice(0, scenes.length)
+      if (!container || nodes.length !== scenes.length || nodes.some(node => !node)) return
+
+      const bounds = container.getBoundingClientRect()
+      if (!bounds.width || !bounds.height) return
+
+      const points = nodes.map(node => {
+        const rect = node.getBoundingClientRect()
+        return {
+          x: rect.left - bounds.left + rect.width / 2,
+          y: rect.top - bounds.top + rect.height / 2,
+        }
+      })
+      const path = points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ')
+      setGeometry(current => current?.path === path && current.width === bounds.width && current.height === bounds.height
+        ? current
+        : { path, width: bounds.width, height: bounds.height })
+    }
+
+    update()
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update)
+    if (observer && containerRef.current) {
+      observer.observe(containerRef.current)
+      nodeRefs.current.slice(0, scenes.length).forEach(node => node && observer.observe(node))
+    }
+    window.addEventListener('resize', update)
+    const settledLayout = window.setTimeout(update, 900)
+
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', update)
+      window.clearTimeout(settledLayout)
+    }
+  }, [containerRef, nodeRefs, layoutKey])
+
+  if (!geometry) return null
+
+  return <svg className="journey-beam" aria-hidden="true" width={geometry.width} height={geometry.height} viewBox={`0 0 ${geometry.width} ${geometry.height}`}>
+    <path className="journey-beam-base" d={geometry.path} />
+    <path className="journey-beam-pulse" d={geometry.path} pathLength="1000" />
+  </svg>
+}
 
 function confirmed(scene, response) {
   if (response?.status !== 200) return false
@@ -41,6 +126,8 @@ export default function Playground({ busy, startGuest, scenario }) {
   const operationRef = useRef(false)
   const sessionRef = useRef(null)
   const playerRef = useRef(null)
+  const journeyViewportRef = useRef(null)
+  const journeyStepRefs = useRef([])
   useEffect(() => () => { runRef.current += 1 }, [])
 
   async function begin() {
@@ -165,6 +252,7 @@ export default function Playground({ busy, startGuest, scenario }) {
   const nextLabel = running ? 'Working…' : isComplete ? 'Tour complete' : phase === 'result' && index === scenes.length - 1 ? 'View full flow →' : phase === 'error' ? 'Retry this step →' : nextIndex < completed ? 'Review next step →' : `Run step ${nextIndex + 1} →`
 
   return <section className="section page story-page">
+    <LiveDemoBackground />
     <div className="story-intro">
       <div className="story-intro-copy"><span className="eyebrow">INTERACTIVE PRODUCT TOUR</span><h1>See the decision behind every agent action.</h1><p className="intro">Move through seven live steps at your own pace. Open each step to see the request, what AegisTrace checks, and the confirmed result.</p><div className="story-intro-meta"><span>7 steps</span><span>15-minute session</span><span>No account needed</span></div><div className="story-start"><button className="primary" disabled={running || busy} onClick={begin}>{running ? 'Preparing…' : prepared ? 'Restart tour ↗' : isError ? 'Try again ↗' : 'Start the demo ↗'}</button><span>Controlled sample data</span></div><div className="story-local-path" role="note"><strong>LOCAL CONNECTOR · ILLUSTRATIVE</strong><p>On your computer, the connector can start local npx MCP servers. It asks AegisTrace before each tool call and reports the outcome afterward. This browser tour uses hosted HTTP MCP endpoints.</p></div></div>
       <div className="story-flow" aria-label="Agent requests pass through AegisTrace before a tool can run"><div className="story-flow-unit"><small>01 / REQUEST</small><strong>Guest agent</strong><span>One MCP connection</span></div><b aria-hidden="true">→</b><div className="story-flow-unit story-flow-control"><small>02 / DECISION</small><strong>AegisTrace</strong><span>Authenticates, checks, records</span></div><b aria-hidden="true">→</b><div className="story-flow-unit"><small>03 / RESULT</small><strong>MCP services</strong><span>Named tools run if allowed</span></div></div>
@@ -175,10 +263,11 @@ export default function Playground({ busy, startGuest, scenario }) {
       <div className="story-progress" aria-hidden="true"><span style={{ width: `${completed / scenes.length * 100}%` }} /></div>
       <div className="journey-header"><span>{focused ? `ACTION ${String(index + 1).padStart(2, '0')} / 07` : 'THE COMPLETE FLOW'}</span><h2>{focused ? scene.title : isComplete ? 'All seven steps confirmed.' : 'Seven steps, one guarded MCP connection.'}</h2><p>{focused ? scene.request : isComplete ? 'Use Previous to revisit a confirmed result without running it again.' : 'All steps are shown below. Use Next when you are ready to run the first one.'}</p></div>
       <div className="journey-stage">
-        <div className="journey-viewport">
-          <div className="journey-track" style={{ '--focus-offset': `${index * 164 + 75}px` }}>
-            {scenes.map((step, position) => <div key={step.action} className={'journey-node' + (focused && position === index ? ' current' : '') + (position < completed ? ' done' : '')}>
-              <span className="journey-node-number">{String(position + 1).padStart(2, '0')} / 07</span><span className="journey-node-icon" aria-hidden="true">{position < completed ? '✓' : sceneIcons[step.action]}</span><strong>{step.short}</strong><small>{position < completed ? 'Confirmed' : focused && position === index ? 'In progress' : 'Up next'}</small>
+        <div className="journey-viewport" ref={journeyViewportRef}>
+          <JourneyBeam containerRef={journeyViewportRef} nodeRefs={journeyStepRefs} layoutKey={`${phase}-${index}-${completed}`} />
+          <div className="journey-track" role="list" aria-label="Seven live demo steps" style={{ '--focus-offset': `${index * 164 + 75}px` }}>
+            {scenes.map((step, position) => <div key={step.action} ref={element => { journeyStepRefs.current[position] = element }} role="listitem" className={'journey-node' + ((focused && position === index) || (!focused && position === 0 && completed === 0) ? ' current' : '') + (position < completed ? ' done' : '')}>
+              <span className="journey-node-number">{String(position + 1).padStart(2, '0')}</span><span className="journey-node-status">{position < completed ? 'Done' : focused && position === index ? 'Running' : 'Up next'}</span><span className="journey-node-icon" aria-hidden="true">{position < completed ? '✓' : sceneIcons[step.action]}</span><strong>{step.short}</strong><small>{step.hint}</small>
             </div>)}
           </div>
         </div>

@@ -1,29 +1,35 @@
 /* From Uiverse.io by Manish-Tamang - https://uiverse.io/Manish-Tamang/empty-firefox-58
    MIT License, Copyright (c) Manish-Tamang (Manish Tamang) */
 .terminal-card {
+  overflow: hidden;
   width: 100%;
   max-width: 32rem;
-  padding: 24px;
-  border-radius: 8px;
-  background: #000;
-  color: #fff;
-  font-family: var(--sans);
+  border: 1px solid #393633;
+  border-radius: 12px;
+  background: #171615;
+  color: #f3f0ed;
+  font-family: var(--mono);
+  box-shadow: 0 12px 28px #19151220;
 }
 
 .terminal-header {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  min-height: 42px;
+  padding: 0 15px;
+  border-bottom: 1px solid #393633;
+  background: #201f1e;
 }
 
 .terminal-lights {
   display: flex;
-  gap: 8px;
+  gap: 7px;
 }
 
 .terminal-light {
-  width: 12px;
-  height: 12px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
 }
 
@@ -32,19 +38,33 @@
 .terminal-light-green { background: #22c55e; }
 
 .terminal-header p {
+  position: absolute;
+  left: 50%;
   margin: 0;
-  color: #fff;
-  font-size: 14px;
+  color: #aaa39d;
+  font: 10px var(--mono);
+  transform: translateX(-50%);
+  white-space: nowrap;
 }
 
 .terminal-content {
   max-height: 290px;
   overflow: auto;
   overflow-wrap: anywhere;
-  margin: 16px 0 0;
-  color: #fff;
-  font: 12px/1.65 var(--sans);
+  min-height: 68px;
+  margin: 0;
+  padding: 18px;
+  color: #f3f0ed;
+  font: 12px/1.65 var(--mono);
   white-space: pre-wrap;
+}
+
+.terminal-content code {
+  display: block;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
 }
 
 .terminal-command,
@@ -52,13 +72,27 @@
   color: #4ade80;
 }
 
+.terminal-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 1em;
+  margin-left: 2px;
+  background: #4ade80;
+  vertical-align: -2px;
+  animation: terminal-cursor-blink 1s steps(2, start) infinite;
+}
+
+@keyframes terminal-cursor-blink {
+  to { visibility: hidden; }
+}
+
 .docs-tabpanel .terminal-card { margin-top: 19px; }
 .docs-steps .terminal-card { margin-top: 15px; }
 .setup-instructions .terminal-card { margin: 12px 0 0; }
 .docs-shell .card .terminal-header p {
   margin: 0;
-  color: #fff;
-  font: 14px var(--sans);
+  color: #aaa39d;
+  font: 10px var(--mono);
 }
 .docs-shell .card .terminal-content code {
   display: block;
@@ -70,5 +104,9 @@
 }
 
 @media (max-width: 560px) {
-  .terminal-card { padding: 18px; }
+  .terminal-content { padding: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-cursor { animation: none; }
 }
